@@ -373,4 +373,9 @@ type AppBridgeResponse<T> = {
 - 文件授权不会通过 `trim.file.getUserAccessibleFolders` 查询；调用成功后直接使用返回的文件路径。
 - 如果应用只需要管理员配置的一批固定目录，使用应用共享授权路径。
 
+## 补充说明（来自境外版）
+
+- 文档推荐使用 `pickUserFile`，它会在用户选择目录或文件后自动完成授权。`pickFile` 仅为兼容而保留，**不会自动完成授权**，不要在新应用中使用。
+
+
 ---

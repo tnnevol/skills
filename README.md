@@ -35,7 +35,7 @@ CLI 工具可直接被 AI Agent 调用，实现自动化管理。
 | [chandao](skills/chandao)       | 禅道项目管理 - 通过 chandao-cli 管理产品/项目/需求/任务/Bug/用例，支持 HTML 图文内容与附件上传 workflow - Tnnevol |
 | [halo](skills/halo)             | Halo CMS 博客管理 - 创建、查询、更新、删除、发布文章 - Tnnevol       |
 | [memos](skills/memos)           | Memos 自建笔记工具 - 通过 memos-cli 管理笔记、评论、附件、分享 - Tnnevol |
-| [fnnas-docs](skills/fnnas-docs) | 飞牛 fnOS 应用开发文档 - 快速开始、开发指南、开放 API、CLI 工具 - Tnnevol |
+| [fnnas-docs](skills/fnnas-docs) | 飞牛 fnOS 应用开发文档 - 快速开始、开发指南、开放 API、CLI 工具、国际化与国内/境外版差异 - Tnnevol |
 | [openlist](skills/openlist)     | OpenList 网盘聚合 - 通过 openlist-cli 管理文件、分享、后台 - Tnnevol |
 | [dsh](skills/dsh)               | DeepSeek Harness - 运行、配置和插件扩展 - Tnnevol                         |
 | [midscenejs](skills/midscenejs) | Midscene.js - GUI Agent 与 AI 驱动 E2E 测试：功能、模型配置、五平台接入 - Tnnevol |

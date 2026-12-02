@@ -2,22 +2,26 @@
 name: fnnas-docs
 displayName: fnnas-docs
 slug: fnnas-docs
-description: 飞牛 fnOS 应用开发文档 - 快速开始、开发指南、开放 API、CLI 工具参考、应用案例和更新日志。当用户询问飞牛应用开发、开放 API、JS SDK、文件授权、Manifest 配置、应用权限或 Docker 构建等问题时使用此技能。
+description: 飞牛 fnOS 应用开发文档 - 快速开始、开发指南、开放 API、CLI 工具参考、应用案例和更新日志。当用户询问飞牛应用开发、开放 API、JS SDK、文件授权、Manifest 配置、应用权限或 Docker 构建等问题时使用此技能。含国内版与境外版（Fygo OS）差异说明、国际化（仅境外版）与 fnpack 打包签名规则。
 metadata:
   author: Tnnevol
-  version: "1.1.4"
+  version: "1.2.0"
 ---
 
 # SKILL: fnnas-docs (飞牛应用开发文档)
 
-飞牛 fnOS 应用开发完整文档索引。基于飞牛应用开放平台的 [文档索引](https://developer.fnnas.com/llms.txt) 和 [完整文档](https://developer.fnnas.com/llms-full.txt) 整理。
+飞牛 fnOS 应用开发完整文档索引。基于飞牛应用开放平台的 [文档索引](https://developer.fnnas.com/llms.txt) 和 [完整文档](https://developer.fnnas.com/llms-full.txt) 整理；国际化章节来自境外版 [Fygo OS 开发者平台](https://developer.fygonas.com/llms.txt)。
 
 ## Quick Start
 
 ```bash
-# 文档来源
+# 文档来源（国内版）
 https://developer.fnnas.com/llms.txt
 https://developer.fnnas.com/llms-full.txt
+
+# 文档来源（境外版，仅用于补齐国内版缺失章节）
+https://developer.fygonas.com/llms.txt
+https://developer.fygonas.com/llms-full.txt
 
 # 技能目录
 skills/fnnas-docs/
@@ -46,13 +50,63 @@ skills/fnnas-docs/
 - **禁止删除框架环境变量目录**：不允许删除环境变量指向的框架目录（`TRIM_APPDEST`、`TRIM_PKGETC`、`TRIM_PKGVAR`、`TRIM_PKGHOME`、`TRIM_PKGMETA`、`TRIM_PKGTMP` 等）及其内容。这些目录由飞牛应用框架统一创建、迁移和回收，应交由框架自行处理；应用只清理自己创建的文件和子目录。
   - 卸载时如需保留或清理用户数据，应通过 `wizard/uninstall` 收集用户选择，只对自己创建的数据目录执行删除，不要直接 `rm -rf` 框架目录。
 
+## 国际化约束
+
+- **国内版没有国际化**：`developer.fnnas.com` 只有中文单语文档，没有 `i18n` 章节，也没有多语言站点（`/en/` 只是 SPA 兜底页，内容仍是中文，`lang="zh-CN"`）。**不要向用户声称国内版支持或需要 `i18n/` 目录**。国内版应用面向中文用户，`manifest` 直接写 `display_name`、`desc` 字面值即可。
+- **国际化只存在于境外版**：`i18n/` 目录、`${section.key}` 占位符、`en-US` 必需等规则来自 `developer.fygonas.com`，详见 [i18n.md](references/core-concepts/i18n.md)。只有当用户明确要求多语言/海外发布时才引入。
+- **`i18n/` 一旦存在就必须有 `en-US`**：打包工具强制校验，缺少时报 `The i18n directory must contain en or en-US file.` 并构建失败。没有多语言需求就不要创建该目录。
+- **占位符不会被静默替换**：`i18n/` 不存在但 `manifest` 写了 `${common.display_name}`，构建仍然成功，占位符会原样打进 `.fpk`，运行时显示为字面量。这是易踩的坑。
+- **多语言内容要成组**：`zh-CN`、`ja-JP` 必须与 `en-US` 拥有完全相同的 section 和 key。
+
+## 境外版（Fygo）应用规范
+
+面向 Fygo OS 发布的应用必须遵守下面两条。**注意区分性质**：第 1 条是工具/文档层面的硬约束，第 2 条是品牌合规要求（工具不校验，靠人工确保）。
+
+### 1. 必须做 i18n，且以英文为默认
+
+- 应用包**必须**包含 `i18n/` 目录，且**必须**提供 `i18n/en-US`——这是打包工具强制的，缺失会构建失败。
+- `i18n/en-US` 是**默认语言和回退语言**：系统语言不受支持时回落到它。因此 `en-US` 必须是**完整可用的英文文案**，不能留空占位。
+- `manifest` 的 `display_name`、`desc`、`changelog`，`app/ui/config` 的 `title`、`desc`，以及所有实际存在的 wizard 文件，用户可见字段都要改成 `${section.key}` 占位符，**不要写字面值**。
+- 需要其他语言时，`zh-CN`、`ja-JP` 与 `en-US` 保持完全相同的 section 和 key，一个都不能少。
+
+### 2. 应用内界面默认英文，且不得出现飞牛 / fnOS 品牌字眼
+
+- **应用自己的界面文案默认用英文**（页面、按钮、提示、错误信息、日志中对用户可见的部分）。这是打包工具**无法校验**的，需要开发时自觉遵守。
+- **不得出现 `飞牛`、`fnOS`、`fnnas` 等国内品牌字眼**，统一使用 `Fygo` / `Fygo OS`。覆盖范围包括：
+  - `manifest` 的 `display_name`、`desc`、`changelog`、`maintainer`、`distributor`
+  - `app/ui/config` 的 `title`、`desc`
+  - `wizard/*` 的 `stepTitle`、`label`、`message`、`helpText`、选项 `label`
+  - `i18n/*` 各语言文件内的全部文案
+  - 应用页面模板、静态 HTML 的 `<title>`、页脚、许可证说明
+  - 错误提示、日志中会展示给用户的字符串
+- 模板里的 `ICON.PNG` / `ICON_256.PNG` 是通用占位图，**替换成自己应用的图标**时注意不要在图上残留国内品牌元素。
+- **打包工具不会拦截品牌字眼**：实测把 `desc=飞牛 fnOS 应用` 写进 `manifest`，`fnpack` / `fygopack` 都能正常构建成功。这条只能靠人工检查，必要时在 CI 里加一条 grep 断言。
+- 第三方开源项目的原始品牌名（如 `Emby Server`、`Jellyfin`）不属于禁用范围，保持原样即可；需要禁用的是**平台自身的国内品牌名**。
+
+### 自检清单（境外版应用发布前）
+
+- [ ] `i18n/en-US` 存在且为完整英文文案
+- [ ] `manifest` / `app/ui/config` / `wizard/*` 的用户可见字段均已改为 `${...}` 占位符
+- [ ] `i18n/en-US` 里声明的每个 key 都在引用处真实存在，引用处写的 key 也都在 `i18n/en-US` 里有值（工具不校验，需人工核对）
+- [ ] 全包 grep 不到 `飞牛`、`fnOS`、`fnnas`（含大小写变体与 `FNNAS`）
+- [ ] 应用界面默认语言为英文
+- [ ] 其他语言文件与 `en-US` 的 section/key 完全一致
+- [ ] 发布包已签名（`V1.3.3` 起默认强制），未使用 `--nosign`
+
+## 打包工具约束
+
+- **只装国内 `fnpack` 就够了**：`fnpack`（国内版）与 `fygopack`（境外版）是同源同版本工具（当前均为 `V1.3.3`），子命令和参数完全一致，**产出的 `.fpk` 格式相同且可互相构建对方模板的项目**。给境外版应用打包无需另装 `fygopack`，直接用 `fnpack`。
+- **默认强制签名**：`V1.3.3` 起 `fnpack build` 要求开发者证书，未配置会失败。本地调试加 `--nosign`，或用 `fnpack cert import` 配置证书；需要分发或上架的包必须签名。详见 [fnpack.md](references/cli/fnpack.md#打包签名)。
+- **证书由官方签发，自签证书无效**：用 `openssl` 自己生成的证书会被拒绝（`Invalid certificate.`）。首次 `cert import` 必须同时提供 `-key` 和 `-crt`，私钥必须是 RSA；证书有有效期，CI 长期运行要留意过期。完整报错对照见 [fnpack.md](references/cli/fnpack.md#证书要求与常见报错)。
+- **两份模板有差异**：`fnpack create` 不生成 `i18n/`、`manifest` 写字面值；`fygopack create` 会生成 `i18n/en-US` 并写 `${common.*}` 占位符。跨版本发布时需按上一条自行转换，细节见 [fnpack.md](references/cli/fnpack.md#跨版本兼容)。
+
 ## Core References
 
 | 分类     | 文档数 | 说明                               | 入口                                        |
 | -------- | ------ | ---------------------------------- | ------------------------------------------- |
 | 概览     | 1 篇   | 平台介绍与学习路径                 | [guide.md](references/guide.md)             |
 | 快速开始 | 4 篇   | 环境准备、创建/测试/上架应用       | [quick-started/](references/quick-started/) |
-| 开发指南 | 13 篇  | 架构、Manifest、权限、入口、网关等 | [core-concepts/](references/core-concepts/) |
+| 开发指南 | 14 篇  | 架构、Manifest、权限、入口、网关、国际化等 | [core-concepts/](references/core-concepts/) |
 | 应用案例 | 2 篇   | Native/Docker 应用实战案例         | [examples/](references/examples/)           |
 | CLI 工具 | 2 篇   | fnpack、appcenter-cli              | [cli/](references/cli/)                     |
 | 开放 API | 11 篇  | JS SDK、文件授权、页面能力和后端 API | [api/](references/api/)                     |
@@ -92,6 +146,7 @@ skills/fnnas-docs/
 | 中间件服务 | Redis、MinIO、RabbitMQ 等    | [middleware.md](references/core-concepts/middleware.md)                       |
 | 运行时环境 | Python、Node.js、Java 运行时 | [runtime.md](references/core-concepts/runtime.md)                             |
 | 图标       | 应用图标规范                 | [icon.md](references/core-concepts/icon.md)                                   |
+| 国际化     | 多语言文本、占位符与校验规则 | [i18n.md](references/core-concepts/i18n.md)                                   |
 
 ### 💡 应用案例
 
@@ -171,6 +226,7 @@ skills/fnnas-docs/
 - "中间件" / "中间件服务" / "middleware" → [middleware.md](references/core-concepts/middleware.md)
 - "运行时" / "运行环境" / "runtime" → [runtime.md](references/core-concepts/runtime.md)
 - "图标" / "Icon" / "应用图标" / "logo" → [icon.md](references/core-concepts/icon.md)
+- "国际化" / "多语言" / "i18n" / "en-US" / "海外版" / "境外版" / "多语言应用" → [i18n.md](references/core-concepts/i18n.md)（先说明国内版没有国际化，仅在需要海外发布时引入）
 
 ### 应用案例相关
 - "Native" / "原生应用" / "本地构建" / "原生构建" → [native.md](references/examples/native.md)
@@ -179,6 +235,7 @@ skills/fnnas-docs/
 
 ### CLI 工具相关
 - "fnpack" / "打包" / "应用打包" / "打包工具" → [fnpack.md](references/cli/fnpack.md)
+- "fygopack" / "境外版打包" / "海外打包" / "签名" / "--nosign" / "cert" → [fnpack.md](references/cli/fnpack.md)（说明 fygopack 与 fnpack 同源，直接用 fnpack 即可）
 - "appcenter-cli" / "appcenter" / "命令行工具" / "CLI" → [appcentercli.md](references/cli/appcentercli.md)
 - "install-local" / "本地安装" / "快速安装" → [appcentercli.md](references/cli/appcentercli.md)
 
@@ -198,6 +255,24 @@ skills/fnnas-docs/
 ### 更新日志相关
 - "文档更新" / "更新记录" / "changelog" / "最近更新" → [update-log/](references/update-log/)
 
+## 国内版与境外版差异
+
+飞牛有两套面向不同区域的开发者文档，**功能能力相同，但有取舍**：
+
+| 维度 | 国内版 `developer.fnnas.com` | 境外版 `developer.fygonas.com` |
+| --- | --- | --- |
+| 产品名 | 飞牛 fnOS | Fygo OS |
+| 语言 | 仅中文（`/en/` 为 SPA 兜底页，仍是中文） | 英语 + `/cn/` + `/ja/` |
+| 打包工具 | `fnpack` | `fygopack`（同源同版本，可互换） |
+| 国际化 | **没有** | **有**（`i18n/` 章节） |
+| 更新日志 | **有**（完整历史） | 只有一句初始公告 |
+| 打包签名说明 | 更新日志提及，文档页未写 | 完全未提 |
+| `TRIM_API_TOKEN` | **有**环境变量说明 | 环境变量页缺失 |
+| 后端平台配置 API | `trim.system.getPlatformConfig` | 英文/日文为 `trim.system.platformConfig`，`/cn/` 与国内版一致 |
+| 上架方式 | 加群联系主理人 | 邮件 `app-review@fygo.io` |
+
+**已知文档缺陷**：境外版英文与日文页面把后端平台配置 API 写作 `trim.system.platformConfig`，但前端 JS SDK 方法仍是 `getPlatformConfig`，且境外版自己的 `/cn/` 语言包与国内版都写 `trim.system.getPlatformConfig`。给用户写代码时**优先按国内版口径 `trim.system.getPlatformConfig`**，并提示这一分歧可能需要以实际系统版本验证。
+
 ## 技术栈
 
 fnOS 基于 Linux (Debian) 内核，支持：
@@ -210,7 +285,8 @@ fnOS 基于 Linux (Debian) 内核，支持：
 
 | 工具            | 用途                       | 安装                                                                                                                                                                                                                    |
 | --------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `fnpack`        | 应用打包                   | 下载对应平台二进制文件：[fnpack-1.2.3-darwin-amd64](https://static2.fnnas.com/fnpack/fnpack-1.2.3-darwin-amd64) / [fnpack-1.2.3-darwin-arm64](https://static2.fnnas.com/fnpack/fnpack-1.2.3-darwin-arm64)，放到 PATH 中 |
+| `fnpack`        | 应用打包（国内版；也可打包境外版应用） | 下载对应平台二进制文件：[fnpack-1.3.3-darwin-amd64](https://static2.fnnas.com/fnpack/fnpack-1.3.3-darwin-amd64) / [fnpack-1.3.3-darwin-arm64](https://static2.fnnas.com/fnpack/fnpack-1.3.3-darwin-arm64) / [fnpack-1.3.3-linux-amd64](https://static2.fnnas.com/fnpack/fnpack-1.3.3-linux-amd64)，放到 PATH 中 |
+| `fygopack`      | 应用打包（境外版，与 `fnpack` 等价） | [fygopack-1.3.3-darwin-arm64](https://static2.fygonas.com/fygopack/fygopack-1.3.3-darwin-arm64) 等，一般无需单独安装 |
 | `appcenter-cli` | 应用管理（安装/卸载/日志） | fnOS 设备预装                                                                                                                                                                                                           |
 
 ## References
