@@ -1,7 +1,7 @@
 import { Buffer } from 'node:buffer'
 import { describe, expect, it } from 'vitest'
 import { chooseVersion } from '../client.js'
-import { collectImageSources, docLibsPath, docListPath, isDocApiSupported } from '../commands/doc.js'
+import { assertHtmlContent, collectImageSources, docBody, docLibsPath, docListPath, isDocApiSupported } from '../commands/doc.js'
 import { collectFileIDs } from '../commands/resource-images.js'
 import { maskToken, normalizeApiVersion, normalizeBaseUrl } from '../config.js'
 import { decodeKeychainSecret } from '../crypto.js'
@@ -91,6 +91,12 @@ describe('ops builders', () => {
     expect(collectFileIDs(html)).toEqual([10, 11])
   })
 
+  it('文档正文只接受 HTML，不做 Markdown 转换', () => {
+    expect(docBody({ title: 't' }, '<p>x</p>').contentType).toBe('html')
+    expect(assertHtmlContent('<p>正文</p>')).toBe('<p>正文</p>')
+    expect(() => assertHtmlContent('# 标题')).toThrow(/HTML/)
+  })
+
   it('文档 v2 API 版本门槛', () => {
     expect(isDocApiSupported('22.1')).toBe(false)
     expect(isDocApiSupported('22.5')).toBe(true)
@@ -103,7 +109,7 @@ describe('ops builders', () => {
     expect(docLibsPath('product', { objectId: '1' })).toBe('/v2/doc/product/spaces/1/libs')
     expect(docListPath('project', { objectId: '2' }, '3')).toBe('/v2/doc/project/spaces/2/libs/3/docs')
     expect(docLibsPath('team', { space: '5' })).toBe('/v2/doc/team/spaces/5/libs')
-    expect(collectImageSources('![a](./a.png) <img src="./b.png"> ![](https://x/y.png)')).toEqual(['./a.png', './b.png'])
+    expect(collectImageSources('![a](./a.png) <img src="./b.png"> ![](https://x/y.png)')).toEqual(['./b.png'])
   })
 
   it('group/dept 同时提供 v1 与 v2 映射', () => {

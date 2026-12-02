@@ -33,33 +33,36 @@ chandao-cli doc get --id 10
 chandao-cli doc create \
   --type product --object-id 1 --lib 2 \
   --title "接口说明" \
-  --content-file ./doc.md \
-  --content-type doc
+  --content-file ./doc.html
 
 chandao-cli doc update --id 10 \
   --title "接口说明 v2" \
-  --content-file ./doc.md \
-  --content-type doc
+  --content-file ./doc.html
 ```
 
 > **编辑文档不要用「删除 + 重建」**：`doc update` 走 `PUT /v2/doc/docs/{docID}`，会保留文档 ID、附件、历史和链接，只递增内容版本；删除重建会换 ID，附件/链接/历史全部断掉。
 
-### `contentType` 是关键（缺了就不会转 HTML）
+### 正文必须是 HTML，CLI 不做转换
 
-| 值 | 行为 |
-| --- | --- |
-| `doc` | `content` 按 **Markdown** 解析，禅道转换为块编辑器内容并生成 HTML 快照；支持团队协同编辑 |
-| `html` | 直接把 `content` 当 HTML 保存，不转换，不支持协同编辑 |
+禅道文档的 `contentType=html` 只是把内容原样保存，不会把 Markdown 转成 HTML。所以：
 
-CLI 默认 `--content-type doc`。如果传入 Markdown 却用 `html`，页面会显示原始 Markdown；这是“内容没有主动转 HTML”的根因。
+- **Agent 必须先自己把 Markdown / 纯文本转换成 HTML 片段**，再调用 `doc create/update`；
+- CLI 不再提供 `--content-type doc`，也不会做 Markdown→HTML；
+- 传入的内容必须含 HTML 标签，否则 CLI 直接报错：
+
+  ```text
+  文档正文必须是 HTML 片段；CLI 不做 Markdown→HTML 转换。
+  ```
+
+- 直接传 `# 标题`、`- 列表` 这类 Markdown，禅道会原样保存，页面不会渲染成标题和列表。
 
 ## 图片：必须上传到文档附件库
 
 `doc create/update` 会扫描正文中的本地图片并自动处理：
 
-- Markdown：`![alt](./images/a.png)`
 - HTML：`<img src="./images/a.png">`
 - 远程 URL（`http(s)://`、`file-read-*`、`fileID=`）保持原样。
+- Markdown 图片语法 `![alt](path)` 不再处理；正文已经是 HTML，图片也必须写成 `<img>`。
 
 处理流程：
 

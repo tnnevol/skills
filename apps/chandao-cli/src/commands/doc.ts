@@ -15,10 +15,10 @@ const SPACES_PATH: Record<DocSpaceType, string> = {
   my: '/v2/doc/my/spaces',
 }
 
-const MARKDOWN_IMAGE_RE = /!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g
 const HTML_IMAGE_RE = /<img[^>]*src\s*=\s*["']([^"']+)["'][^>]*>/gi
 const REMOTE_RE = /^(?:https?:)?\/\//i
 const EXT_RE = /\.([a-z0-9]{1,8})$/i
+const HTML_TAG_RE = /<[a-z][^>]*>/i
 
 const VERSION_RE = /^(biz|max|ipd)?\s*(\d+)\.(\d+)/i
 
@@ -120,26 +120,16 @@ function extractDoc(data: unknown): Record<string, any> | null {
 
 export function collectImageSources(content: string): string[] {
   const sources = new Set<string>()
-  const add = (source: string | undefined): void => {
-    if (!source || REMOTE_RE.test(source) || source.startsWith('data:'))
-      return
-    if (source.startsWith('/') && !existsSync(resolve(source)))
-      return
-    if (source.includes('file-read-') || source.includes('fileID='))
-      return
-    sources.add(source)
-  }
-  MARKDOWN_IMAGE_RE.lastIndex = 0
-  let md = MARKDOWN_IMAGE_RE.exec(content)
-  while (md) {
-    add(md[2])
-    md = MARKDOWN_IMAGE_RE.exec(content)
-  }
   HTML_IMAGE_RE.lastIndex = 0
-  let html = HTML_IMAGE_RE.exec(content)
-  while (html) {
-    add(html[1])
-    html = HTML_IMAGE_RE.exec(content)
+  let match = HTML_IMAGE_RE.exec(content)
+  while (match) {
+    const source = match[1]
+    if (source && !REMOTE_RE.test(source) && !source.startsWith('data:')
+      && !(source.startsWith('/') && !existsSync(resolve(source)))
+      && !source.includes('file-read-') && !source.includes('fileID=')) {
+      sources.add(source)
+    }
+    match = HTML_IMAGE_RE.exec(content)
   }
   return [...sources]
 }
@@ -172,11 +162,22 @@ async function uploadLocalImages(
   return { content: next, uploads }
 }
 
-function docBody(opts: Record<string, any>, content: string): Record<string, unknown> {
+/** 文档正文必须是 HTML；CLI 不做 Markdown 转换。 */
+export function assertHtmlContent(content: string): string {
+  if (!HTML_TAG_RE.test(content.trim())) {
+    throw new Error(
+      '文档正文必须是 HTML 片段；CLI 不做 Markdown→HTML 转换。'
+      + '请先自行把 Markdown/纯文本转成 HTML，再上传。',
+    )
+  }
+  return content
+}
+
+export function docBody(opts: Record<string, any>, content: string): Record<string, unknown> {
   const body: Record<string, unknown> = {
     title: opts.title,
     content,
-    contentType: opts.contentType || 'doc',
+    contentType: 'html',
   }
   if (opts.module !== undefined)
     body.moduleID = Number(opts.module)
@@ -311,15 +312,14 @@ export function registerDocCommand(program: Command): void {
 
   doc
     .command('create')
-    .description('创建文档（v2，需 22.5+；content-type=doc 时按 Markdown 转 HTML）')
+    .description('创建文档（v2，需 22.5+；正文必须是 HTML）')
     .requiredOption('--type <type>', 'product | project | team | my')
     .requiredOption('--lib <id>', '文档库 ID')
     .requiredOption('--title <title>', '文档标题')
     .option('--object-id <id>', '产品/项目 ID')
     .option('--space <id>', '团队/我的空间 ID')
-    .option('--content <text>', '文档正文（Markdown 或 HTML）')
+    .option('--content <text>', '文档正文（HTML 片段，必须）')
     .option('--content-file <path>', '从文件读取正文')
-    .option('--content-type <type>', 'doc（Markdown→HTML，推荐）| html（原样 HTML）', 'doc')
     .option('--module <id>', '所属文档目录 ID')
     .action(async (_options, cmd: Command) => {
       const opts = cmd.optsWithGlobals() as Record<string, any>
@@ -330,7 +330,7 @@ export function registerDocCommand(program: Command): void {
         if (client.effectiveVersion === 'v1')
           printError('v1 没有文档创建接口；文档创建需要 v2（禅道 22.5+），或使用 Web 界面。')
         await ensureDocApiVersion(client)
-        const content = readContent(opts)
+        const content = assertHtmlContent(readContent(opts))
         const path = docListPath(type, opts, String(opts.lib))
         const created = await client.requestDirect('POST', path, docBody(opts, content), 'v2')
         const entity = extractDoc(created.data)
@@ -343,7 +343,7 @@ export function registerDocCommand(program: Command): void {
         }
         printSuccess({
           version: 'v2',
-          contentType: opts.contentType || 'doc',
+          contentType: 'html',
           doc: entity,
           uploads,
         }, 'doc.create')
@@ -355,12 +355,11 @@ export function registerDocCommand(program: Command): void {
 
   doc
     .command('update')
-    .description('修改文档（v2，需 22.5+；本地图片自动上传到文档附件库）')
+    .description('修改文档（v2，需 22.5+；正文必须是 HTML，本地图片自动上传）')
     .requiredOption('--id <id>', '文档 ID')
     .option('--title <title>', '新标题')
-    .option('--content <text>', '新正文（Markdown 或 HTML）')
+    .option('--content <text>', '新正文（HTML 片段，必须）')
     .option('--content-file <path>', '从文件读取新正文')
-    .option('--content-type <type>', 'doc（Markdown→HTML，推荐）| html（原样 HTML）')
     .option('--module <id>', '所属文档目录 ID')
     .action(async (_options, cmd: Command) => {
       const opts = cmd.optsWithGlobals() as Record<string, any>
@@ -374,13 +373,11 @@ export function registerDocCommand(program: Command): void {
         const entity = extractDoc(current.data)
         if (!entity)
           unsupportedDocApi()
-        const content = (opts.content || opts.contentFile) ? readContent(opts) : String(entity.content ?? '')
+        const content = assertHtmlContent((opts.content || opts.contentFile) ? readContent(opts) : String(entity.content ?? ''))
         if (!content)
           printError('需要 --content 或 --content-file（当前文档详情没有可复用正文）')
         const title = opts.title || String(entity.title ?? '')
         const body = docBody({ ...opts, title }, content)
-        // 未显式指定时保留原文档格式，避免 html 文档被误转成 doc
-        body.contentType = opts.contentType || entity.contentType || 'doc'
         const { content: finalContent, uploads } = await uploadLocalImages(client, opts.id, content)
         body.content = finalContent
         const updated = await client.requestDirect('PUT', docGetPath(String(opts.id)), body, 'v2')

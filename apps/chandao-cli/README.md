@@ -163,8 +163,8 @@ chandao-cli bug images --id 12 --dir ./bug-images
 chandao-cli task images --id 34 --dir ./task-images
 chandao-cli file download --id 55732 --output ./55732.png
 
-# 文档：Markdown 创建（contentType=doc 才会转块编辑器/HTML；本地图片自动上传到文档附件库）
-chandao-cli doc create --type product --object-id 1 --lib 2 --title "接口说明" --content-file ./doc.md --content-type doc
+# 文档：正文必须 HTML（先自行把 Markdown 转成 HTML；CLI 不做转换）
+chandao-cli doc create --type product --object-id 1 --lib 2 --title "接口说明" --content-file ./doc.html
 
 # 直接调用任意接口（path 可带 /v1 或 /v2）
 chandao-cli api GET '/v1/products?limit=2'
