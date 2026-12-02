@@ -56,22 +56,36 @@ chandao-cli doc update --id 10 \
 
 - 直接传 `# 标题`、`- 列表` 这类 Markdown，禅道会原样保存，页面不会渲染成标题和列表。
 
-## 图片：必须上传到文档附件库
+## 图片：CLI 只上传，URL 替换由 Agent 完成
 
-`doc create/update` 会扫描正文中的本地图片并自动处理：
+CLI 不扫描、不替换正文里的图片地址。它只负责把图片传到文档附件库，返回 `fileID` 和 `url`：
 
-- HTML：`<img src="./images/a.png">`
-- 远程 URL（`http(s)://`、`file-read-*`、`fileID=`）保持原样。
-- Markdown 图片语法 `![alt](path)` 不再处理；正文已经是 HTML，图片也必须写成 `<img>`。
+```bash
+chandao-cli doc upload-image --doc 10 --file ./images/a.png
+# -> {"fileID":123,"url":"/index.php?m=file&f=read&t=png&fileID=123"}
+```
 
-处理流程：
+也可以直接用通用上传命令，效果相同：
 
-1. 创建文档拿到 `docID`（创建时先用原始正文）；
-2. 对每个本地图片调用 `POST /v2/files`，带上 `objectType=doc`、`objectID=<docID>`，把文件写入文档附件库；
-3. 用返回的 `url` 替换正文里的本地路径；
-4. `PUT /v2/doc/docs/{docID}` 保存最终正文。
+```bash
+chandao-cli file upload --file ./images/a.png --object-type doc --object-id 10
+```
 
-如果实例不支持 `objectType=doc`，上传会报错；不要改用 v1 无绑定上传（图片不会进文档附件库），也不要把本地路径直接写进正文。
+### 正确顺序
+
+1. **先创建文档拿 docID**：正文可以先放占位 HTML，不要写本地图片路径；
+2. 逐张上传图片，记下每张的 `url`；
+3. **Agent 自己把 HTML 里的本地 `src` 替换成返回的 `url`**；
+4. 再 `doc update --id <docID> --content-file ./doc.html` 保存最终正文。
+
+更新已有文档同理：先上传新图，替换 HTML 里的路径，再 `doc update`。
+
+### 约束
+
+- 正文必须是 HTML，图片写成 `<img src="./images/a.png">`；CLI 不会把 Markdown 图片语法转成 `<img>`；
+- CLI 不会把本地路径替换成远程 URL，也不会回写正文；这一步是 Skill 要求 Agent 完成的；
+- 远程 URL（`http(s)://`、`file-read-*`、`fileID=`）直接保留；
+- 如果实例不支持 `objectType=doc`，上传会报错；不要改用 v1 无绑定上传，图片不会进文档附件库。
 
 ## 22.1 怎么办
 

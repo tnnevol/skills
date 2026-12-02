@@ -5,7 +5,7 @@ slug: chandao
 description: 通过 chandao-cli 操作禅道（ZenTao）：产品、项目、执行、需求、任务、Bug、测试用例、测试单、用户与附件上传。强制需求 spec+verify 双 HTML 字段、测试用例纯文本步骤、创建时补齐产品/项目/执行/需求关联，并遵循“先上传附件、再把文件地址回显到 HTML”的图文 workflow。
 metadata:
   author: Tnnevol
-  version: "2.4.8"
+  version: "2.4.9"
 ---
 
 # SKILL: chandao（禅道）
@@ -125,7 +125,7 @@ chandao-cli testcase create --product 1 --title "登录成功" \
 ## 文档（doc）特殊规则
 
 - 文档正文必须是 **HTML 片段**。Agent 要先把 Markdown/纯文本自行转成 HTML，再调用 `doc create/update`；CLI 不做 Markdown→HTML，也不接受 `--content-type doc`。
-- 文档里的本地图片必须先上传到文档附件库（`objectType=doc`、`objectID=<docID>`），再把返回 URL 写进正文；`doc create/update` 会自动处理 HTML `<img src>` 里的本地图片路径。
+- 文档图片 CLI 只负责上传：`doc upload-image --doc <docID> --file <path>` 返回 `fileID/url`。**替换 HTML 里的 `<img src>` 由 Agent 完成**，再 `doc update`。CLI 不扫描、不替换正文。
 - v1 只有文档读取；v2 文档写接口需要禅道 **22.5+**。CLI 创建/修改前会读站点版本，低于 22.5 直接提示，不会请求/删除重建；22.5+ 用 `doc update` 原地修改。
 - **禁止用「删除文档 + 重新创建」实现编辑**：`doc update` 会保留 docID、附件、历史和链接；删除重建会换 ID，导致附件/链接/历史全部断裂。22.1 只能在 Web 里编辑原文档。
 - 详见 [commands-doc.md](references/commands-doc.md)。
@@ -416,7 +416,7 @@ api      <METHOD> <PATH>
 | --- | --- | --- |
 | Installation | 首次安装、登录、验证与排错 | [installation-guide.md](installation-guide.md) |
 | Setup | CLI 构建、登录、版本配置 | [setup.md](references/setup.md) |
-| Doc | 文档读写（HTML）、图片上传 | [commands-doc.md](references/commands-doc.md) |
+| Doc | 文档读写（HTML）、图片上传（仅上传） | [commands-doc.md](references/commands-doc.md) |
 | Content Formatting | HTML 片段与纯文本规则 | [content-formatting.md](references/content-formatting.md) |
 | Relations | 产品/项目/执行/需求/任务/Bug/用例/测试单关联 | [relations.md](references/relations.md) |
 | Attachment Workflow | 上传 → URL → HTML 回显 | [attachment-workflow.md](references/attachment-workflow.md) |

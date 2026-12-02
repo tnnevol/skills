@@ -1,7 +1,7 @@
 import { Buffer } from 'node:buffer'
 import { describe, expect, it } from 'vitest'
 import { chooseVersion } from '../client.js'
-import { assertHtmlContent, collectImageSources, docBody, docLibsPath, docListPath, isDocApiSupported } from '../commands/doc.js'
+import { assertHtmlContent, docBody, docLibsPath, docListPath, isDocApiSupported } from '../commands/doc.js'
 import { collectFileIDs } from '../commands/resource-images.js'
 import { maskToken, normalizeApiVersion, normalizeBaseUrl } from '../config.js'
 import { decodeKeychainSecret } from '../crypto.js'
@@ -109,7 +109,6 @@ describe('ops builders', () => {
     expect(docLibsPath('product', { objectId: '1' })).toBe('/v2/doc/product/spaces/1/libs')
     expect(docListPath('project', { objectId: '2' }, '3')).toBe('/v2/doc/project/spaces/2/libs/3/docs')
     expect(docLibsPath('team', { space: '5' })).toBe('/v2/doc/team/spaces/5/libs')
-    expect(collectImageSources('![a](./a.png) <img src="./b.png"> ![](https://x/y.png)')).toEqual(['./b.png'])
   })
 
   it('group/dept 同时提供 v1 与 v2 映射', () => {

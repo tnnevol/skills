@@ -166,6 +166,10 @@ chandao-cli file download --id 55732 --output ./55732.png
 # 文档：正文必须 HTML（先自行把 Markdown 转成 HTML；CLI 不做转换）
 chandao-cli doc create --type product --object-id 1 --lib 2 --title "接口说明" --content-file ./doc.html
 
+# 文档图片：CLI 只上传，返回 url 由 Agent 自己替换进 HTML
+chandao-cli doc upload-image --doc 10 --file ./images/a.png
+chandao-cli doc update --id 10 --content-file ./doc.html
+
 # 直接调用任意接口（path 可带 /v1 或 /v2）
 chandao-cli api GET '/v1/products?limit=2'
 chandao-cli api POST /v2/products --data '{"name":"新产品"}'

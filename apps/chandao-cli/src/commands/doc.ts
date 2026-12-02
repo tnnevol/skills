@@ -1,7 +1,7 @@
 import type { Command } from 'commander'
 import type { ChandaoClient } from '../client.js'
 import { existsSync, readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { extname, resolve } from 'node:path'
 import { ChandaoError } from '../client.js'
 import { printError, printSuccess } from '../output.js'
 import { fail, getClient, requireOption } from './shared.js'
@@ -15,9 +15,6 @@ const SPACES_PATH: Record<DocSpaceType, string> = {
   my: '/v2/doc/my/spaces',
 }
 
-const HTML_IMAGE_RE = /<img[^>]*src\s*=\s*["']([^"']+)["'][^>]*>/gi
-const REMOTE_RE = /^(?:https?:)?\/\//i
-const EXT_RE = /\.([a-z0-9]{1,8})$/i
 const HTML_TAG_RE = /<[a-z][^>]*>/i
 
 const VERSION_RE = /^(biz|max|ipd)?\s*(\d+)\.(\d+)/i
@@ -116,50 +113,6 @@ function extractDoc(data: unknown): Record<string, any> | null {
   if (record.id !== undefined)
     return record
   return null
-}
-
-export function collectImageSources(content: string): string[] {
-  const sources = new Set<string>()
-  HTML_IMAGE_RE.lastIndex = 0
-  let match = HTML_IMAGE_RE.exec(content)
-  while (match) {
-    const source = match[1]
-    if (source && !REMOTE_RE.test(source) && !source.startsWith('data:')
-      && !(source.startsWith('/') && !existsSync(resolve(source)))
-      && !source.includes('file-read-') && !source.includes('fileID=')) {
-      sources.add(source)
-    }
-    match = HTML_IMAGE_RE.exec(content)
-  }
-  return [...sources]
-}
-
-function extensionOf(name: string): string {
-  return name.match(EXT_RE)?.[1]?.toLowerCase() ?? 'png'
-}
-
-/** 把内容里的本地图片上传到 doc 附件库，并替换成返回的 URL。 */
-async function uploadLocalImages(
-  client: ChandaoClient,
-  docID: string | number,
-  content: string,
-): Promise<{ content: string, uploads: Array<Record<string, unknown>> }> {
-  let next = content
-  const uploads: Array<Record<string, unknown>> = []
-  for (const source of collectImageSources(content)) {
-    const filePath = resolve(source)
-    if (!existsSync(filePath))
-      throw new Error(`文档中的本地图片不存在：${source}`)
-    const uploaded = await client.uploadFile('v2', filePath, { objectType: 'doc', objectID: docID }) as Record<string, any> | null
-    if (!uploaded || (uploaded.id === undefined && !uploaded.url))
-      throw new Error(`图片上传失败（未返回 fileID/url）：${source}`)
-    const url = typeof uploaded.url === 'string' && uploaded.url
-      ? uploaded.url
-      : `/index.php?m=file&f=read&t=${extensionOf(source)}&fileID=${uploaded.id}`
-    next = next.split(source).join(url)
-    uploads.push({ source, fileID: uploaded.id ?? null, url })
-  }
-  return { content: next, uploads }
 }
 
 /** 文档正文必须是 HTML；CLI 不做 Markdown 转换。 */
@@ -311,8 +264,37 @@ export function registerDocCommand(program: Command): void {
     })
 
   doc
+    .command('upload-image')
+    .description('上传图片并绑定到文档附件库，返回 fileID/url；正文替换由 Agent 完成')
+    .requiredOption('--doc <id>', '文档 ID')
+    .requiredOption('--file <path>', '本地图片路径')
+    .action(async (_options, cmd: Command) => {
+      const opts = cmd.optsWithGlobals() as Record<string, any>
+      const client = getClient(cmd)
+      try {
+        requireOption(opts.doc, 'doc upload-image 需要 --doc')
+        requireOption(opts.file, 'doc upload-image 需要 --file')
+        if (client.effectiveVersion === 'v1')
+          printError('文档图片上传需要 v2 token（禅道 22.5+），或使用 Web 界面。')
+        const filePath = resolve(String(opts.file))
+        if (!existsSync(filePath))
+          printError(`文件不存在：${filePath}`)
+        const uploaded = await client.uploadFile('v2', filePath, { objectType: 'doc', objectID: opts.doc }) as Record<string, any> | null
+        if (!uploaded || uploaded.id === undefined)
+          printError('上传未返回 fileID：请确认实例支持 objectType=doc 绑定。')
+        const url = typeof uploaded.url === 'string' && uploaded.url
+          ? uploaded.url
+          : `/index.php?m=file&f=read&t=${extname(filePath).slice(1) || 'png'}&fileID=${uploaded.id}`
+        printSuccess({ version: 'v2', docID: Number(opts.doc), fileID: uploaded.id, url, data: uploaded }, 'doc.upload-image')
+      }
+      catch (error) {
+        fail(error)
+      }
+    })
+
+  doc
     .command('create')
-    .description('创建文档（v2，需 22.5+；正文必须是 HTML）')
+    .description('创建文档（v2，需 22.5+；正文必须是 HTML，图片用 doc upload-image 上传）')
     .requiredOption('--type <type>', 'product | project | team | my')
     .requiredOption('--lib <id>', '文档库 ID')
     .requiredOption('--title <title>', '文档标题')
@@ -336,16 +318,10 @@ export function registerDocCommand(program: Command): void {
         const entity = extractDoc(created.data)
         if (!entity || entity.id === undefined)
           unsupportedDocApi()
-        const { content: finalContent, uploads } = await uploadLocalImages(client, entity.id, content)
-        if (uploads.length > 0) {
-          await client.requestDirect('PUT', docGetPath(String(entity.id)), docBody(opts, finalContent), 'v2')
-          entity.content = finalContent
-        }
         printSuccess({
           version: 'v2',
           contentType: 'html',
           doc: entity,
-          uploads,
         }, 'doc.create')
       }
       catch (error) {
@@ -355,7 +331,7 @@ export function registerDocCommand(program: Command): void {
 
   doc
     .command('update')
-    .description('修改文档（v2，需 22.5+；正文必须是 HTML，本地图片自动上传）')
+    .description('修改文档（v2，需 22.5+；正文必须是 HTML，图片 URL 由 Agent 替换）')
     .requiredOption('--id <id>', '文档 ID')
     .option('--title <title>', '新标题')
     .option('--content <text>', '新正文（HTML 片段，必须）')
@@ -378,10 +354,8 @@ export function registerDocCommand(program: Command): void {
           printError('需要 --content 或 --content-file（当前文档详情没有可复用正文）')
         const title = opts.title || String(entity.title ?? '')
         const body = docBody({ ...opts, title }, content)
-        const { content: finalContent, uploads } = await uploadLocalImages(client, opts.id, content)
-        body.content = finalContent
         const updated = await client.requestDirect('PUT', docGetPath(String(opts.id)), body, 'v2')
-        printSuccess({ version: 'v2', doc: extractDoc(updated.data) ?? { id: opts.id }, uploads }, 'doc.update')
+        printSuccess({ version: 'v2', doc: extractDoc(updated.data) ?? { id: opts.id } }, 'doc.update')
       }
       catch (error) {
         fail(error)
