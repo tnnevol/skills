@@ -92,9 +92,9 @@ done
 
 | 目录 | 线上 slug | 线上版本 | 仓库版本 |
 |------|-----------|----------|----------|
-| chandao | `chandao` | 1.0.2 | 1.0.2 |
+| chandao | `chandao` | 2.4.3 | 2.4.9 |
 | dsh | `dsh` | 1.4.0 | 1.4.0 |
-| fnnas-docs | `fnnas-docs` | 1.1.4 | 1.1.4 |
+| fnnas-docs | `fnnas-docs` | 1.2.0 | 1.2.0 |
 | halo | `tnnevol-halo` | 1.0.2 | 1.0.2 |
 | memos | `tnnevol-memos` | 2.4.0 | 2.4.0 |
 | openlist | `openlist` | 1.4.0 | 1.4.0 |
@@ -102,7 +102,11 @@ done
 | vitepress-mermaid-renderer | `vitepress-mermaid-renderer` | 1.0.1 | 1.0.1 |
 | yonyou-doc | `yonyou-doc` | 1.0.1 | 1.0.1 |
 
-> 这张表在 2026-11-18 更新：`openlist@1.4.0` 与 `tnnevol-memos@2.4.0`（配置文件凭证加密）
+> 这张表在 2026-12-02 更新：`fnnas-docs@1.2.0`（补齐境外版 i18n/签名/双源差异）已验收上线，
+> AC1～AC5 全部通过。同日校正 `chandao` 行：线上实际 2.4.3、本地 2.4.9，
+> 线上落后于仓库，下次发布 chandao 时一并补齐。
+>
+> 此前 2026-11-18 的记录：`openlist@1.4.0` 与 `tnnevol-memos@2.4.0`（配置文件凭证加密）
 > 已核实通过审核并生效；`dsh@1.4.0`（同步 dsh-v0.2.2-rc.4）已于当日提交、CDN 已有包，
 > 当时仍在审核队列中，过审后无需再改本表。
 > 改动技能后以 `SKILL.md` 的 `version` 为准，发布成功后回来更新「线上版本」列。
