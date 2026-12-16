@@ -125,7 +125,9 @@ export function apply(ctx: Context) {
 
 支持动态工具更新的路由可以在运行期间添加或移除工具。更新必须由运行时能力决定，并追加可回放的工具更新事件；后续请求重建工具 schema，客户端可将准备、开始和结果阶段作为展示状态。不要只更新实时注册表或 UI，因为恢复和缓存边界需要读取持久事实。
 
-基于 `dsh-base` 的 profile 默认文件工具是 `read`、`write` 和 `edit`；`str_replace_editor` 不是默认工具，必须通过 profile、home 或逐次调用 patch 显式插入。用户要求接收文件时，使用 `present` 声明已存在且可由 Session 文件系统访问的路径；交付只保存路径和说明，不复制文件内容。
+基于 `dsh-base` 的 profile 默认文件工具是 `read`、`write` 和 `edit`；`str_replace_editor` 不是默认工具，必须通过 profile、home 或逐次调用 patch 显式插入。**0.2.3-alpha.3 起 `tool-fs.applyPatch` 默认取 `edit` 的值**，因此 `edit` 开启时模型也会看到 `apply_patch`（`minimal` 与 `sdk-minimal` 设了 `edit: false`，不提供）；要禁用 `apply_patch` 在 `tool-fs` 行设 `applyPatch: false`，关闭 `edit` 但仍要它则设 `applyPatch: true`。
+
+**0.2.3-alpha.3 工具执行器改为根注册表**：`@deepseek-ai/dsh-tool-registry-native`/`-ptc` 取代 `@deepseek-ai/dsh-tool-executor-native`/`-ptc`，`ctx.tools.setRoot(registry)` 取代 `setExecutor()`；`register(tool, { when })`、`resolve()`、`executable()`、`definitions()`、`schemas()`、`createRunCodeTool()` 已移除。按 Agent 提供工具改为引入 `AgentToolRegistry` 并调用 `set(agent, names)`；步骤在模型请求前用 `ctx.tools.getAll(agent)` 捕获为 `ToolStep`；策略中用 `exec.definition` 而不是 `ctx.tools.get(exec.name, exec.agent)`；工具提示词段放 `ToolDefinition.guidance`；自定义根注册表实现 `ToolRegistry`（`register`/`include`/`get`/`getAll`，无 `execute`）。用户要求接收文件时，使用 `present` 声明已存在且可由 Session 文件系统访问的路径；交付只保存路径和说明，不复制文件内容。
 
 ## 模型适配器
 
@@ -143,7 +145,7 @@ export function apply(ctx: Context) {
 
 模型目录发现由适配器按协议实现：`openai-completions` 和 `openai-responses` 请求带 bearer 鉴权的 `{baseURL}/models`，`anthropic-messages` 请求 `/v1/models?limit=1000`，使用 `x-api-key` 与 `anthropic-version: 2023-06-01`。已安装目录提供方不发网络请求；只有目录未描述的自定义路由才探测端点。Anthropic 的列表地址应规范化末尾的 `/v1`，但模型请求仍保留配置中的 `baseURL`。解析器应同时兼容标准 `data` 数组和 `models` 对象映射，并规范化模型 ID、名称、上下文长度和最大输出；配置 headers 要参与发现，新填写的密钥优先，Anthropic 不跟随 `has_more`。探测结果只供用户采纳，`settings.yaml` 中的模型列表才是持久事实。账号路由与 API key 路由共用 `ModelListingConfig`（列表加载超时、刷新年龄、`modelOverrides`），因此「跟随官方发布列表」的行为对两种路由一致；`llm-deepseek-account` 不再依赖 `timeout` 包自行控制截止时间。
 
-自定义提供方应在 `settings.yaml` 声明 `api`、`baseURL` 和非空 `models`；用 `input` 声明图片能力，用 `reasoningEfforts` 声明推理等级，用 `compat` 调整系统消息角色、输出上限字段和思考参数。设置变更会在下一个请求生效；配置错误的提供方应保留可编辑诊断，并在实际模型请求前以稳定错误码失败。
+自定义提供方声明在 `$DSH_HOME/profiles/<profile>/cordis.patch.yml` 的 `llm-pi-ai`（或对应适配器）配置中，包含 `api`、`baseURL` 和非空 `models`（不是旧文档里的 `settings.yaml`）；用 `input` 声明图片能力，`defaultInput` 作回退声明，`reasoningEfforts` 声明或重命名推理等级（可设 `false` 去掉内置模型的等级），`compat` 调整系统消息角色、输出上限字段和思考参数。设置变更会在下一个请求生效；配置错误的提供方应保留可编辑诊断，并在实际模型请求前以稳定错误码失败。部署方可通过 `$DSH_HOME/cordis.patch.yml` 的 home patch 为全机 profile 提供 provider。
 
 ## 会话格式迁移
 
@@ -165,7 +167,7 @@ export function apply(ctx: Context) {
 
 `SubagentCapabilities.agentOptions` 为真时，`SubagentStartRequest.agentOptions` 才能覆盖 provider、model、reasoningEffort 和 token 限制；in-process 提供方在父配置上合并，SDK 提供方在默认值上合并，ACP、Codex 和 Claude Code 提供方会拒绝这些选项。当前提供方包名包括 `@deepseek-ai/dsh-subagent-spawn-in-process`、`@deepseek-ai/dsh-subagent-fork-in-process`、`@deepseek-ai/dsh-subagent-acp`、`@deepseek-ai/dsh-subagent-codex`、`@deepseek-ai/dsh-subagent-claude-code` 和 `@deepseek-ai/dsh-subagent-dsh-sdk`。
 
-生产 dsh 默认不安装 Codex 或 Claude Code 提供方，需要在 profile 中独立安装 `@deepseek-ai/dsh-subagent-codex` 或 `@deepseek-ai/dsh-subagent-claude-code`，并在宿主组合中挂载一次。添加、移除或更新 Bundle 后必须重启 profile；新 Agent 还要在复制出的 Preset 中启用对应工具行。所有子代理操作都要检查父子关系、权限、取消信号和清理时机。`sendMessage()` 只允许相邻的在线 parent/child，调用方取消只影响收件箱接纳前的操作。
+生产 dsh 默认不安装 Codex 或 Claude Code 提供方，需要在 profile 中独立安装 `@deepseek-ai/dsh-subagent-codex` 或 `@deepseek-ai/dsh-subagent-claude-code`，并在宿主组合中挂载一次。添加、移除或更新 Bundle 后必须重启 profile；新 Agent 还要在复制出的 Preset 中启用对应工具行。所有子代理操作都要检查父子关系、权限、取消信号和清理时机。`sendMessage()` 只允许相邻的在线 parent/child，调用方取消只影响收件箱接纳前的操作。**`list_agents` 结果自 0.2.2-rc.5 起为 `{ running, limit, agents }`** 而不是数组；`interrupt_agent` 默认关闭（base 与 standard/cordis/ptc preset 设 `config.interrupt: false`，恢复方法见「智能体团队」段）。
 
 ## 文件引用与 `@file`
 
@@ -203,21 +205,21 @@ export function apply(ctx: Context) {
 
 ## 用户反馈
 
-`@deepseek-ai/dsh-command-feedback` 提供 Web `/feedback` 命令和 `sessionFeedback` Remote；`@deepseek-ai/dsh-message-feedback` 为已完成的 assistant 消息提供 `list`、`put`、`delete`。两类反馈都写入权威 Session 日志，不进入模型历史，也不启动模型工作。消息反馈必须以 `ifVersion` 进行乐观并发校验；空白备注、过长备注、过期版本和不存在的目标应返回稳定业务错误。
+`@deepseek-ai/dsh-command-feedback` 提供 Web `/feedback` 命令和 `sessionFeedback` Remote；`@deepseek-ai/dsh-message-feedback` 为已完成的 assistant 消息提供 `list`、`put`、`delete`。两类反馈都写入权威 Session 日志，不进入模型历史，也不启动模型工作。消息反馈必须以 `ifVersion` 进行乐观并发校验；空白备注、过长备注、过期版本和不存在的目标应返回稳定业务错误。**0.2.3-alpha.4 起消息反馈只接受活跃 Session**（冷反馈写入、冷读取、`feedback/committed` 事件与冷遥测上传已移除）。
 
 ## 会话持久化提供方
 
 实现持久化后端时接入 `ctx.sessionPersistence`，提供 `create()`、`open()`、`stat()` 和 `list()`，并让 `create()` 或 `open(id, 'write')` 返回 `SessionHandle`。消费方通过句柄的 `read()`、`append()`、`flush()` 和 `close()` 操作日志；不要再设计按会话编号直接 `append/load` 的旁路接口。
 
-只有通过句柄获取的会话才会持久化。写句柄需要提供进程内单写者保护，读句柄拒绝修改，`append()` 允许尽力写入而 `flush()` 提供耐久屏障，`close()` 需要等待待写内容并保持幂等。当前随附实现为 `dsh-session-persistence-jsonl`，默认使用 `.jsonl.zstd` 追加文件；实现或替换提供方时应覆盖句柄契约、并发写入、刷盘、关闭和崩溃恢复测试。
+只有通过句柄获取的会话才会持久化。写句柄需要提供进程内单写者保护，读句柄拒绝修改，`append()` 允许尽力写入而 `flush()` 提供耐久屏障，`close()` 需要等待待写内容并保持幂等。当前随附实现为 `dsh-session-persistence-jsonl`，默认使用 `.jsonl.zstd` 追加文件；实现或替换提供方时应覆盖句柄契约、并发写入、刷盘、关闭和崩溃恢复测试。**0.2.3-alpha.4 起应用层会话数据走 `ctx.sessionData`**（`@deepseek-ai/dsh-session-data` 库定义抽象服务，`@deepseek-ai/dsh-session-data-persisted` 插件作 provider，经已挂载的持久化后端存储每个打开 Session 的事件）；`@deepseek-ai/dsh-session` 不再是插件（只保留事件与 surface 定义的库），`@deepseek-ai/dsh-session-store` 是提供 `ctx.sessions` 的插件。`ArraySessionData` / `ReadonlyArraySessionData` 构造函数需传创建它的 `sessionData` 服务作第二个参数；服务实例过期后 `create`/`open`/`fork` 以 `SESSION_DATA_SERVICE_UNAVAILABLE` 拒绝。
 
 ## PTC 运行时
 
-使用 `@deepseek-ai/dsh-ptc-runtime` 为 PTC 模式或工作流提供执行 seam。调用方先用 `ctx.ptcRuntime.resolve()` 校验程序、绑定、cwd、超时和沙箱能力，再调用 `run()`；结果返回 JSON 值、按通道有序的日志或结构化错误。运行时不拥有工具或 Session 语义，Node 后端在受管进程中执行，Python 后端是实验性选择。绑定全局名和错误类名必须满足可移植标识符规则，并避开后端保留槽位。
+使用 `@deepseek-ai/dsh-ptc-runtime` 为 PTC 模式或工作流提供执行 seam。调用方先用 `ctx.ptcRuntime.resolve()` 校验程序、绑定、cwd、超时和沙箱能力，再调用 `run()`；结果返回 JSON 值、按通道有序的日志或结构化错误。运行时不拥有工具或 Session 语义，Node 后端在受管进程中执行，Python 后端是实验性选择。绑定全局名和错误类名必须满足可移植标识符规则，并避开后端保留槽位。**0.2.3-alpha.1 起 Node PTC 默认 `executionMode: persistent-in-memory` + scoped REPL**（每个存活的 Agent 保留一个 Node 进程，顶层绑定带到后续调用，顶层 `return` 被拒绝，最后一条顶层表达式语句是完成值；显式设了 `executionMode` 的条目不变）。PTC 的 `run_code` 由 `PtcToolRegistry` 提供，`createRunCodeTool()` 与 `RunCodeConfig` 已移除。
 
 ## 用户问题与 Schedule
 
-需要暂停等待人类决定时使用 `ctx.userQuestions.ask()`；带 `agent` 的请求必须来自精确的运行时根 Agent，委托子 Agent 不能等待 Web answerer。`plan-review` 只改变呈现，不改变答案结构。需要前台限时等待时使用 `askTimed()`（或把 `ask_user_question` 插件配置为 `mode: 'timed'`，默认 120 秒，调用级 `timeout: -1` 表示无限期）：超时返回 `{ pending: true, callId }` 而不是空答案，Client 可通过 `attachWait` 流接手剩余时长；迟到回复经 `answer` Remote 排队为 `user-question-reply` 来源的用户消息，重复排队返回 `REPLY_QUEUED`，批次不匹配返回 `BAD_ANSWER`。Schedule 是宿主级能力，模型通过 `schedule_create`、`schedule_list`、`schedule_update` 和 `schedule_delete` 管理绑定原始 Session 的提醒；随发行版 Web 组合不再包含这三行，由可选 bundle `@deepseek-ai/dsh-experimental-schedule-bundle` 插入，默认关闭。
+需要暂停等待人类决定时使用 `ctx.userQuestions.ask()`；带 `agent` 的请求必须来自精确的运行时根 Agent，委托子 Agent 不能等待 Web answerer。`plan-review` 只改变呈现，不改变答案结构。需要前台限时等待时使用 `askTimed()`（或把 `ask_user_question` 插件配置为 `mode: 'timed'`，默认 120 秒，调用级 `timeout: -1` 表示无限期）：超时返回 `{ pending: true, callId }` 而不是空答案，Client 可通过 `attachWait` 流接手剩余时长；迟到回复经 `answer` Remote 排队为 `user-question-reply` 来源的用户消息，重复排队返回 `REPLY_QUEUED`，批次不匹配返回 `BAD_ANSWER`。Schedule 是宿主级能力，模型通过 `schedule_create`、`schedule_list`、`schedule_view` 和 `schedule_edit` 管理绑定原始 Session 的提醒（`schedule_update`/`schedule_delete` 在 0.2.2 已改名）；随发行版 Web 组合已内置 `schedule` 与 `ui-schedule` 行（`standard`/`cordis`/`ptc` preset 声明工具，`minimal`/`chat` 不声明），旧可选 bundle `@deepseek-ai/dsh-experimental-schedule-bundle` 已移除。
 
 ## OTel 上报通道
 
@@ -259,7 +261,7 @@ Team 模式按根 Session 选择（`agentTeam.enabled`，新 Session 默认关�
 
 ## 客户端 Slots 与「更多」菜单
 
-Slot 是 Web Client 的类型化 React 组合点：`SlotMap` 在编译期声明 key、cardinality（基数）、scope、owner props、keyed props 与可选的 slot 级 inject face；运行时由拥有该渲染位置的组件在 `children` 中给出对应条目。要求某个 slot 只在特定上下文出现时，用 scope 而不是在组件里判断。
+Slot 是 Web Client 的类型化 React 组合点：`SlotMap` 在编译期声明 key、cardinality（基数）、scope、owner props、keyed props 与可选的 slot 级 inject face；运行时由拥有该渲染位置的组件在 `children` 中给出对应条目。要求某个 slot 只在特定上下文出现时，用 scope 而不是在组件里判断。**0.2.3-alpha.3 起 Web 与 Desktop 客户端运行 React 19**（共享模块表提供 `react`/`react-dom` `^19.3.1`，插件需与之对齐并删除自带 React 副本，`ReactDOM.render`、`findDOMNode`、字符串 ref、`defaultProps` 等已移除）；手工构造 Slot props 时必须提供 `useTheme`、响应式钩子和文档钩子；`theme-standard-prop`、`responsive-standard-props`、`list-item-roots`、`hoc-slot-children-outlet`、`slot-class-name-props` 等升级指南列明了具体的 props 变化。
 
 `plugins.add.actions` 是 root 作用域的 list，在添加插件菜单的安装项之后提供 `MenuItemButton` 行；owner 提供 `onDismiss()`，用于开始动作前关闭菜单。
 
@@ -306,7 +308,7 @@ rc.3 起另有三个 root 作用域的 list 槽位，用于在已有内容之后
 - [用户交互](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/user-questions)
 - [宿主级 Schedule](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/schedule)
 - [OTel 通道](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/telemetry/otel/README.zh.md)
-- [可选 bundle 示例](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/experimental/schedule-bundle/README.zh.md)
+- [升级指南（v0.2.3 / v0.3.0 目录）](https://github.com/deepseek-ai/deepseek-harness/tree/master/docs/upgrade-guide)
 - [交付物子系统](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/subsystems/deliverables.zh.md)
 - [文件系统](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/filesystem)
 - [工作区](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/workspace)

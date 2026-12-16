@@ -1,6 +1,6 @@
 # 文档索引
 
-本技能不把生成型 API 目录和全部教程机械复制进 SKILL.md，而是把稳定规则提炼到参考文件，并保留官方文档索引。本索引按源项目 `0.2.2-rc.4` 整理。需要当前实现、完整类型声明或精确配置字段时，读取本地 deepseek-harness/docs 的中文文件；没有本地检出时使用下列线上文档页面。
+本技能不把生成型 API 目录和全部教程机械复制进 SKILL.md，而是把稳定规则提炼到参考文件，并保留官方文档索引。本索引按源项目 `0.3.0-rc.2` 整理。需要当前实现、完整类型声明或精确配置字段时，读取本地 deepseek-harness/docs 的中文文件；没有本地检出时使用下列线上文档页面。
 
 ## 按任务查找
 
@@ -20,10 +20,14 @@
 | 卸载桌面端并清理本地数据 | [卸载 DSH 桌面端](https://deepseek-harness.github.io/deepseek-harness/guide/desktop-uninstall-cleanup) | 先移除 Desktop 注册的 `dsh` 命令，再删应用；可选清理脚本覆盖 `~/.dsh`、日志、缓存和 updater 目录，设置过 `DSH_HOME` 时需单独检查 |
 | 理解 Web 搜索的默认行为 | 本地源项目 `docs/upgrade-guide/v0.2.2-alpha.2/web-search-default-provider/guide.zh.md`、`docs/upgrade-guide/v0.2.1-rc.3/web-search-defaults/guide.zh.md` | 默认提供方为 `deepseek-search-api`（不再走 Messages 模型调用），Exa/Perplexity 已移除；一次调用默认 10 查询、10 来源，`sendOriginalQuestion` 控制是否发送问题前缀 |
 | 配置出站网络代理 | [网络代理指南](https://deepseek-harness.github.io/deepseek-harness/guide/network-proxy) | `HTTP_PROXY`、`HTTPS_PROXY`、`NO_PROXY`、企业 CA、直连范围和验证方法 |
-| 配置模型与自定义提供方 | [模型配置](https://deepseek-harness.github.io/deepseek-harness/guide/providers) | 内置和自定义提供方、四种协议、模型目录探测、推理等级、图片能力与 `settings.yaml` |
+| 配置模型与自定义提供方 | [模型配置](https://deepseek-harness.github.io/deepseek-harness/guide/providers) | 内置和自定义提供方、四种协议、模型目录探测、推理等级、图片能力；配置写在 profile 的 `cordis.patch.yml`（部署方可通过 home patch 提供 provider） |
+| 向另一个 Session 发送消息 | 本地源项目 `docs/user/session-control.zh.md`、本技能 [用户指南](user-guide.md) | `session_send_message`（Web 组合默认 `disabled: true`，用 `tool-session-control` 行开启）、跨 Workspace/cwd、归档拒绝、subagent 目标不可用 |
+| 自动电脑操作与 MCP | 本地源项目 `docs/user/guide/computer-use.zh.md`、`docs/user/guide/computer-use-mcp.zh.md` | 0.3.0-rc.2 起移入内置插件配置（`ui-cua.enabled` 按 profile 保存、默认关闭）；`cua-mcp` profile 作为 MCP 服务器对外提供；系统输入默认禁止 |
+| 导入 DeepSeek 官网对话 | 本地源项目 `docs/user/guide/deepseek-chat-import.zh.md` | 设置 → 通用 → 数据管理 → 导入 DeepSeek 会话；账号导入或 ZIP 上传；可切换聊天模式 |
+| 了解核心准则 | 本地源项目 `docs/core-guidelines/README.zh.md` 及 `general`/`backend`/`frontend`/`data-exchange`/`prompt` | DSH 编码规范（沿用 C++ Core Guidelines 风格），每条规则有稳定编号；只读索引，不摘录进技能 |
 | 使用 Python SDK | [Python SDK](https://deepseek-harness.github.io/deepseek-harness/guide/python-sdk) | SDK 安装、`sdk`/`sdk-minimal`、工作区、home、会话和显式启用编辑器 |
 | 通过 GitHub Webhook 创建评审会话 | [GitHub 评审会话](https://deepseek-harness.github.io/deepseek-harness/guide/github-review) | 可选 overlay、签名校验、只读评审 Session 和专用端点 |
-| 安排会话内提醒 | [会话内提醒](https://deepseek-harness.github.io/deepseek-harness/guide/schedule)、本技能 [用户指南](user-guide.md) | 可选「自动化任务」bundle、`schedule_create/list/view/edit` 四工具（0.2.2 改名）、RFC 5545 重复规则与三种投递目标；Schedule 行已从 Web 组合移除 |
+| 安排会话内提醒 | [会话内提醒](https://deepseek-harness.github.io/deepseek-harness/guide/schedule)、本技能 [用户指南](user-guide.md) | `schedule_create/list/view/edit` 四工具（0.2.2 改名）、RFC 5545 重复规则与三种投递目标；随 Web 组合内置（旧可选 bundle 已移除），`minimal`/`chat` preset 不声明 |
 | 接入记忆 MCP | [记忆 MCP](https://deepseek-harness.github.io/deepseek-harness/guide/mcp-memory) | 默认关闭的 stdio/Streamable HTTP 示例、安装前置条件和安全边界 |
 | 从零写 Cordis 插件 | [Cordis 框架教程](https://deepseek-harness.github.io/deepseek-harness/develop/cordis-tutorial/) | 七章可运行教程：插件、生命周期、服务、事件、配置、HMR、接入 harness |
 | 写第一个 Harness 插件 | [第一个 Harness 插件](https://deepseek-harness.github.io/deepseek-harness/develop/basic/) | 在 Web UI 中加载本地插件 |
@@ -38,7 +42,7 @@
 | 接入 Web 对话节点 | [Conversation 组装](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/conversation) | 可回放事件族、客户端适配和三条摄入路径 |
 | 编写 PTC 程序 | [PTC 运行时](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/ptc-runtime) | `ctx.ptcRuntime`、绑定命名空间、受管 Node 执行和结构化错误 |
 | 请求用户回答 | [用户交互](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/user-questions) | `ctx.userQuestions`、作用域 answerer、计时问题与迟到回复、计划审阅意图和运行时根权限 |
-| 使用宿主级 Schedule | [定时提醒](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/schedule) | 重复规则（RFC 5545）、三种投递目标、暂停/恢复/立即执行和发送记录保留；由可选 bundle 插入，随发行版 Web 组合不再包含 |
+| 使用宿主级 Schedule | [定时提醒](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/schedule) | 重复规则（RFC 5545）、三种投递目标、暂停/恢复/立即执行和发送记录保留；随 Web 组合内置 |
 | 使用 MCP 资源 | 本地源项目 `docs/subsystems/mcp.zh.md`、`packages/mcp/mcp-resources/README.zh.md` | MCP 工具与资源的连接、作用域和配置；默认服务器仍不自动启用 |
 | 预览 Office 文档 | 本地源项目 `docs/subsystems/office-kit.zh.md`、`packages/document/office-kit/README.zh.md` | 有界 Office 渲染/转换/重算（`officeKit` 服务）、原生/WASM 引擎与 Web 预览 |
 | 使用语音输入 | 本地源项目 `docs/subsystems/voice-input.zh.md`、`packages/experimental/voice-input-bundle/README.zh.md` | 实验性语音识别、准备状态、临时音频和草稿插入 |
@@ -49,7 +53,7 @@
 | 隔离 Windows 子进程写入 | 本地源项目 `packages/sandbox/sandbox-windows-acl/README.zh.md` | 受限令牌、能力 SID ACE、Low 完整性标签和 `AclSandbox` 直接 API |
 | 迁移到 Schedule 可选 bundle | 本地源项目 `docs/upgrade-guide/v0.1.7-rc.2/` | `patch: entry schedule not found` 的原因和插件管理页迁移步骤 |
 | 新会话复用空白 Session | 本地源项目 `docs/upgrade-guide/v0.2.1-rc.2/new-session-blank-reuse/guide.zh.md` | rc.2 起新会话复用工作区首个未开始、未归档的空白 Session；被复用会话保留创建时的 preset 装配 |
-| 从 0.2.1 升级到 0.2.2 | 本地源项目 `docs/upgrade-guide/v0.2.2-alpha.2/` | 13 份迁移指南：`schedule` 工具改名与远程宿主任务、`projection` 事件帧与快照范围、`forge` Git 权限与工作树入口、`fs-observation-policy` 默认关闭、Cordis loader 条目树、LLM 请求用途声明、Pi-AI 图片计数和 SDK run 命令 |
+| 从 0.2.2 升级到 0.3.0-rc.2 | 本地源项目 `docs/upgrade-guide/v0.2.2-rc.5/` 到 `v0.3.0-rc.2/` | 140 份迁移指南：Node 24.22.3、工具根注册表、React 19 客户端、session-data / session-store 拆分、document 工具改名、CUA 内置、session-control 默认关闭等；需要时按目录查阅 |
 | 添加 Web 设置卡片 | [新增设置卡片](https://deepseek-harness.github.io/deepseek-harness/reference/cookbook/adding-a-settings-card) | 宿主端配置命名空间、客户端卡片、凭据和版本号 |
 | 支持图片和文件附件 | 本地源项目 `docs/subsystems/attachment.zh.md`、`packages/attachment/attachment/README.zh.md` | 图片校验与规范化、通用文件原样保存、文件上传凭证、读取和可回放引用 |
 | 声明文件交付和轮次改动 | 本地源项目 `docs/subsystems/deliverables.zh.md`、`packages/deliverables/tool-present/README.zh.md`、`packages/deliverables/workspace-changes/README.zh.md` | `present`、`deliverables/presented`、`workspace/changes`、文件卡片和当前 Host 生命周期 |
@@ -97,18 +101,19 @@ docs/subsystems/ 每个页面负责一个子系统，包含数据结构、服务
 - attachment：持久图片和文件附件、规范化、上传和不透明引用；当前线上文档清单未发布此页面，请读取本地源项目文档。
 - agent-team：子代理树共享任务板、按根 Session 开关与任务归属；成员创建/消息/中断走 subagent 控制工具。
 - settings、credentials、storage、workspace：配置、凭据、非会话存储和工作区。
-- schedule、mcp、office-kit、voice-input：宿主提醒、MCP 资源、Office 渲染/转换/重算和实验性语音输入。
+- schedule、mcp、office-kit、voice-input：宿主提醒（随 Web 内置）、MCP 资源、Office 渲染/转换/重算（工具名 `document_*`）和实验性语音输入。
+- account、exec-host、im、read-aloud、shared-texture（0.2.3 新增子系统）：DeepSeek 账号与请求凭据、执行宿主注册表（SSH/本地 daemon，原名 environment）、IM 自动化、实验性朗读与共享纹理。
 - forge、liveshare：实验性代码托管变更请求 seam（`ctx.forge` / `ctx.forgeSession` / `ctx.forgePanel`），以及把会话分享给外部 viewer 并对其轮次施加沙箱上限的 LiveShare bundle。
 - otel：共享 OTel 上报通道、普通事件与 Session 日志通道的职责边界。
 - web、web-server、client-modules：网络提供方、HTTP 路由和浏览器插件图。
 
 完整列表见[子系统中文索引](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/)。这类页面可能由源码生成；遇到类型漂移时运行源项目的 pnpm run verify-type-equiv，不要在技能仓库中手工复制整个目录。
 
-docs/config-catalog.zh.md、docs/tool-catalog.zh.md、docs/persistence-catalog.zh.md、docs/module-graph.zh.md、docs/graph-atlas.zh.md 和 docs/event-producer-consumer.zh.md 属于配置、工具、持久化、模块、关系图和生产消费关系目录。它们适合查具体键名或关系，不能替代架构文档。
+docs/config-catalog.zh.md、docs/tool-catalog.zh.md、docs/persistence-catalog.zh.md 和 docs/experimental-persistence-catalog.zh.md 属于配置、工具、持久化目录；docs/cli-help.zh.md 是生成的 CLI 帮助。0.3.0-rc.2 起 `docs/module-graph.zh.md`、`docs/graph-atlas.zh.md` 与 `docs/event-producer-consumer.zh.md` 已从 `docs/` 移除，不要引用。它们适合查具体键名或关系，不能替代架构文档。
 
 ## 文档维护约束
 
 - 中文页面与英文页面成对维护；源项目的生成器和配对检查拥有最终规则。
 - 普通文档写当前状态和操作方法，历史背景放在 postmortem 或 Agent Note，不要混入技能的使用规则。
 - 一个事实只保留一个权威位置；本技能只复制稳定且高频的操作规则，其余通过索引指向源文档。
-- 需要更新本技能时，先更新或拉取 deepseek-harness，再比较本文档中的 CLI 命令、profile 初始化、HMR、配置 schema、插件兼容性、默认工具、Remote 契约、会话格式、会话持久化、文件交付、轮次改动、可选集成和事件顺序。当前技能对应源项目 `0.2.2-rc.4`；版本间破坏性行为优先读 `docs/upgrade-guide/` 下的迁移指南。
+- 需要更新本技能时，先更新或拉取 deepseek-harness，再比较本文档中的 CLI 命令、profile 初始化、HMR、配置 schema、插件兼容性、默认工具、Remote 契约、会话格式、会话持久化、文件交付、轮次改动、可选集成和事件顺序。当前技能对应源项目 `0.3.0-rc.2`；版本间破坏性行为优先读 `docs/upgrade-guide/` 下的迁移指南。

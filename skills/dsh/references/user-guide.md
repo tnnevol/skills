@@ -1,6 +1,6 @@
 # 用户指南：插件索引、定时提醒与对外部署
 
-本页覆盖用户可感知的功能：插件索引（0.2.2 起由「插件市场」改名）、宿主级定时提醒、反向代理部署，以及 rc.3 的 DeepSeek 模型列表行为。其余上游变更（`persistence-changes/`、`upgrade-guide/`、`defensive-patterns/` 等）属内部工程文档，需要时直接读子模块 `sources/dsh/docs/`。
+本页覆盖用户可感知的功能：插件索引（0.2.2 起由「插件市场」改名）、宿主级定时提醒（随 Web 组合内置）、反向代理部署、跨 Session 消息、自动电脑操作、模型配置与目录探测。其余上游变更（`persistence-changes/`、`upgrade-guide/`、`defensive-patterns/` 等）属内部工程文档，需要时直接读子模块 `sources/dsh/docs/`。
 
 ## 插件索引（Plugin Index）
 
@@ -106,13 +106,13 @@ pnpm --filter @deepseek-ai/dsh-plugin-market-generator start \
 - **Git 仓库**：在默认分支上查找 `package.json` 没有设置 `"private": true` 的组合包，列出 `vX.Y.Z`、`X.Y.Z` 和 `<name>@X.Y.Z` 标签处的版本，以及每个包在默认分支上的版本
 - 标题、描述、图标、作者和主页取自每个插件的**最高版本**
 
-> ⚠️ 生成器**只下载和读取文件，从不安装包或运行其代码**。它在列表旁的 `.plugin-market-cache` 中保存缓存，再次运行时只下载新的版本和提交。
+> ⚠️ 生成器**只下载和读取文件，从不安装包或运行其代码**。它在列表旁的 `.plugin-market-cache` 中保存包数据，并复用未变更的版本和提交；每次运行仍会读取源文档或 Git 引用并刷新已启用的指标（不可用的指标值会被省略）。设置 `GITHUB_TOKEN` 以采集 GitHub star 数（没有非空白令牌时不发起 GitHub 指标请求、不输出 `github_stars`）；npm 周下载量仍保持启用。
 
 发布时把 `index.json` 及其 `icons/` 目录并排放到静态主机即可。
 
-## 定时提醒（Schedule，0.2.2 起语义改为重复规则）
+## 定时提醒（Schedule，随 Web 内置）
 
-宿主级 Schedule 由随包可选 bundle「自动化任务」（`@deepseek-ai/dsh-experimental-schedule-bundle`）提供，默认关闭；发布的 Web profile 自带宿主 Schedule 服务与「自动化任务」页面。
+宿主级 Schedule 已随 `@deepseek-ai/dsh-web-app` 内置（`schedule` 与 `ui-schedule` 两行，随发行版 Web profile 自带宿主 Schedule 服务与「自动化任务」页面）；旧的「自动化任务」可选 bundle（`@deepseek-ai/dsh-experimental-schedule-bundle`）已在 0.2.3 移除，加载 profile 时会自动从 `dsh.profile.bundles` 中清理。
 
 ### 四个工具（0.2.2 改名）
 
@@ -124,7 +124,7 @@ pnpm --filter @deepseek-ai/dsh-plugin-market-generator start \
 | `schedule_edit` | 修改、暂停、恢复、删除提醒；修改保留 id 与已保存的投递记录 |
 
 - **`schedule_update` 与 `schedule_delete` 已不存在**，统一由 `schedule_edit` 承担，不要再按旧名字调用。
-- `standard`、`cordis`、`ptc` 三个 preset 声明这四个工具和时钟上下文；`minimal` 两者都不声明。
+- `standard`、`cordis`、`ptc` 三个 preset 声明这四个工具和时钟上下文；`minimal` 与 `chat` 两者都不声明。
 - 被委派的 subagent **能看到**这四个工具，但每个工具都会拒绝来自被委派 subagent 的调用。
 
 ### 重复规则与投递目标
@@ -163,10 +163,34 @@ pnpm --filter @deepseek-ai/dsh-plugin-market-generator start \
 
 | 现象 | 检查方向 |
 | --- | --- |
-| 提醒工具不可用 | 插件管理页「官方」分组启用「自动化任务」bundle；或在 profile 的 `dsh.profile.bundles` 中选中它 |
+| 提醒工具不可用 | 确认当前 preset 属于 `standard`/`cordis`/`ptc`；Web 组合已内置 Schedule，无需再启用 bundle（旧 bundle 已移除） |
 | 工具名不存在 | `schedule_update` / `schedule_delete` 已改名，用 `schedule_edit` |
 | `patch: entry schedule not found` | profile patch 仍按 id 覆盖已被 bundle 接管的旧组合行 |
 | 任务已暂停/已结束却不再投递 | 这是预期行为；用「立即执行」可手动投递一次 |
+
+
+## 跨 Session 消息（`session_send_message`，0.2.3 新增）
+
+Web profile 的 Agent 可以向另一个**普通 Session** 发送文本消息（跨 Workspace 或 cwd 也可以），接收方以调用方 Session 作为发送者，工具不接受发送者覆盖参数。
+
+- **默认关闭**：在 profile 的 `cordis.patch.yml` 追加 `- id: tool-session-control` 与 `disabled: false` 后重启（`headless`/`sdk`/`sdk-minimal`/`acp` 没有该行，Loader 会警告找不到条目并跳过）。
+- 调用参数为 `{ session_id, message }`（消息必须含非空白文本），成功返回 `message_id`——这只确认消息已进入收件箱，不等待回复；运行中的接收方在下一次可接收输入时收到，空闲的会开始一轮，不在线的先恢复对话。已归档 Session 拒绝消息并保持归档状态；**subagent 目标不可用**（普通 Session 不能借此回复 subagent，只有调用方自身 subagent 树内成员能用 `send_message`）。
+- 不限制发送速率或转发跳数，自动回复可能反复唤醒双方消耗 token，仅在用户明确要求时使用；取消后或结果未知时不要自动重发。
+
+## 自动电脑操作（0.3.0-rc.2 起内置插件配置）
+
+DSH 内置自动电脑操作（按应用窗口中显示的内容决定点击、输入或滚动），在 macOS 和 Windows 上**默认关闭**：侧栏打开**插件**，在**内置插件配置**下打开**自动电脑操作**（开关保存在当前 profile 的 `ui-cua.enabled`，关闭后卸载平台驱动但保留应用授权）。旧的 `@deepseek-ai/dsh-cua-bundle` 组合包已移除；独立 `cua-mcp` profile 继续自行加载平台驱动，用于把自动电脑操作作为 MCP 服务器提供给 Claude Code、Cursor、VS Code 等外部客户端（`stdio`，`DSH_CUA_CONSENT=allow` 可无人值守授权应用访问）。macOS 需授予两项系统权限；「允许请求使用系统鼠标和键盘」默认关闭（`blockSystemInput`，省略时默认禁止系统输入）。
+
+## 导入 DeepSeek 对话（0.2.3 新增）
+
+设置 → 通用设置的「数据管理」分组提供「导入 DeepSeek 会话」：登录 DeepSeek 账号后从账号导入，或上传官网导出的 ZIP。每段对话成为所选工作区中的一个会话，保留标题与时间；导入的会话可在输入框的模式按钮切换模式，要接近官网纯对话体验选**聊天模式**（`chat`）。
+
+## 模型配置更新（0.2.3）
+
+- **模型页**：API 密钥显示为只读脱敏预览 +「更换 API 密钥」/「清除 API 密钥」两个按钮；「自定义设置」改名「模型」一节；拖动排序改为按住折叠的模型行拖动；「恢复默认模型」改名「恢复默认」。
+- **推理等级**：内置提供商和自定义提供商都能在模型页声明（默认 `low`/`medium`/`high` 三行，仅支持关闭思考的模型才添加 `off`）。
+- **部署方提供的提供商**：写入 `$DSH_HOME/cordis.patch.yml` 对全机 profile 生效，模型页只读展示，用户只能为其填自己的 API 密钥。
+- **字段改名**：`imageMaxBytes` → `imageTargetBytes`。
 
 ## 在反向代理之后发布 Web UI
 
@@ -236,17 +260,17 @@ TLS 监听器会给会话 cookie 加上 `Secure`；**公开部署的浏览器侧
 
 - 第一次需要模型时加载列表，使用期间约每十分钟在后台刷新一次；无法加载时退回内置模型。
 - 使用发布的列表时，**设置卡片上显示的是内置模型**，因此新发布的模型只会出现在模型选择器中——卡片和选择器不一致是预期行为，不是 bug。
-- 在**自定义设置**里编辑**模型目录**后改用你自己的列表，不再跟随发布列表；点**恢复默认模型**重新跟随并重新加载。
+- 在**模型**一节编辑模型列表后改用你自己的列表，不再跟随发布列表；点**恢复默认**重新跟随并重新加载。
 - 账号路由与 API key 路由共用同一套列表配置（`ModelListingConfig`：加载超时、刷新年龄、`modelOverrides`），两种路由行为一致。
 
 排查「模型列表为空」时，先确认当前是跟随发布列表还是自定义目录：自定义目录下要检查适配器协议、`baseURL`、凭据和发现接口；跟随发布列表时则要检查实例能否访问 DeepSeek API。
 
 ## 模型目录的探测与排序（0.2.2 起）
 
-在**设置 → 模型 → 模型目录**中改交互有两处变化：
+在**设置 → 模型**中改交互如下：
 
-- **获取可用模型**（探测）：响应打开的可搜索选择框会**默认勾选列表中已有的模型**。搜索后勾选要添加的模型、取消勾选要移除的模型，再点**更新列表**；按钮文案从「添加所选」改成「更新列表」。**端点未列出的已配置模型保持不变**，不会被探测结果清空。
-- **调整顺序**：编辑提供商 → **自定义设置** → 拖动模型的三横线手柄即可调整该提供商内模型的顺序（也可聚焦手柄后按上下方向键）。保存保留顺序，取消放弃修改；**模型选择器按该提供商保存的顺序列出模型**。
+- **获取可用模型**（探测）：在**模型**一节中选择**获取可用模型**，响应打开的可搜索选择框会**默认勾选列表中已有的模型**。搜索后勾选要添加的模型、取消勾选要移除的模型，再点**更新列表**；**端点未列出的已配置模型保持不变**，不会被探测结果清空。
+- **调整顺序**：编辑提供商 → 按住一个**折叠的**模型行拖动即可调整顺序（展开的需先收起，调整顺序需要鼠标）。保存保留顺序，取消放弃修改；**模型选择器按该提供商保存的顺序列出模型**。
 
 探测只是便利手段而非保证：探测失败或列表为空时手动添加模型 ID 效果相同。内置提供商一律由已安装目录作答，即使其 API 地址指向网关；要看网关实际提供的模型，请通过自定义提供商探测。
 

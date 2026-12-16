@@ -2,7 +2,7 @@
 
 本文整理 apps/cli/reference/README.zh.md、docs/development.zh.md 和用户指南中的可操作内容。命令、配置键和环境变量保持源项目原名；解释使用中文。
 
-当前源项目版本为 `0.2.2-rc.4`。项目仍处于开发者预览阶段，未来可能包含破坏性变更。源码开发要求 **Node.js 24.9+**（0.2.2 起不再支持 Node.js 22），仓库当前固定使用 `pnpm@11.28.5`。执行 `corepack enable` 后使用仓库声明的 pnpm 版本，不要凭全局 pnpm 版本判断兼容性。
+当前源项目版本为 `0.3.0-rc.2`。项目仍处于开发者预览阶段，未来可能包含破坏性变更。源码开发要求 **Node.js `^24.22.3 || >=26.13.1`**（0.2.3-alpha.2 起要求 24.22.3+ 的 24.x 或 26.13.1+，不再支持更早版本），仓库当前固定使用 `pnpm@11.28.5`。执行 `corepack enable` 后使用仓库声明的 pnpm 版本，不要凭全局 pnpm 版本判断兼容性。
 
 ## 运行方式
 
@@ -43,7 +43,7 @@ dsh --profile headless "执行一项任务"
 dsh --profile <name> --from-default-profile <template>
 ~~~
 
-`dsh <name>` 是 `dsh --profile <name>` 的简写，但名称必须紧跟 `dsh`；`plugin` 仍表示插件管理命令，启动同名 profile 必须写成 `dsh --profile plugin`。`web` 是固定别名。`web`、`headless`、`sdk`、`sdk-minimal` 和 `acp` 在首次使用时从随发行版提供的模板自动初始化；其他不存在的 profile 需要先执行插件管理命令安装组合包，或使用 `--from-default-profile` 从随附模板创建。随附组合包还包括 `@deepseek-ai/dsh-sdk-app`、`@deepseek-ai/dsh-sdk-minimal` 和 `@deepseek-ai/dsh-acp-app`。
+`dsh <name>` 是 `dsh --profile <name>` 的简写，但名称必须紧跟 `dsh`；`plugin` 仍表示插件管理命令，启动同名 profile 必须写成 `dsh --profile plugin`。`web` 是固定别名。随附 profile 由 `@deepseek-ai/dsh-official-bundles` 定义，首次使用时从各自模板自动初始化：`web`、`headless`、`sdk`、`sdk-minimal`、`acp` 之外，还有 `sdk-preset`（与 `web` 一样经 `dsh-hmr` 启用实时配置重载）和 `cua-mcp`（把自动电脑操作作为 MCP 服务器提供给外部客户端，而不含 `dsh-hmr`）。其他不存在的 profile 需要先执行插件管理命令安装组合包，或使用 `--from-default-profile` 从随附模板创建。随附组合包还包括 `@deepseek-ai/dsh-sdk-app`、`@deepseek-ai/dsh-sdk-minimal` 和 `@deepseek-ai/dsh-acp-app`。
 
 各内置 profile 的运行边界如下：
 
@@ -54,6 +54,8 @@ dsh --profile <name> --from-default-profile <template>
 | `sdk` | 标准输入输出 JSON-RPC | 使用完整基础组合，适合 SDK 调用 |
 | `sdk-minimal` | 标准输入输出 JSON-RPC | 独立组合，固定 `danger-full-access`，不发现指令、不使用 SQLite |
 | `acp` | 标准输入输出 Agent Client Protocol | 通过 ACP 接入智能体 |
+| `sdk-preset` | 标准输入输出 JSON-RPC | 随附的 SDK 运行时（与 web 一样启用 HMR） |
+| `cua-mcp` | stdio MCP 服务器 | 把自动电脑操作提供给外部 MCP 客户端 |
 
 profile 的重载行为由 `dsh-hmr` 配置行决定：base 默认只监视配置的 HMR，`headless`、`sdk` 和 `acp` 禁用它，`sdk-minimal` 不包含它，profile patch 可以覆盖这些默认值。启用 HMR 时，修改 profile/home patch 会串行重组配置；未启用时需要重启进程。`desktop` 是 Electron 保留的 profile 名称，CLI 不负责启动、dump 或管理它。
 
@@ -182,7 +184,7 @@ dsh web --no-open
 
 Web 的文件预览通过 `workspaceFiles` 按 Session 身份读取：`read` 提供有界 UTF-8 行窗口，`readBytes` 提供有界原始字节窗口，`readAll` 与 `readRelated` 提供受限完整读取，`list` 与 `changes` 只作用于 Session 工作区。不要把宿主路径直接交给浏览器绕过 Session 授权。
 
-随发行版 Web 组合不再包含 `schedule`、`ui-schedule` 和 `time-context` 配置行；它们由随包可选 bundle「自动化任务」（`@deepseek-ai/dsh-experimental-schedule-bundle`）插入，每次安装都携带该 bundle 且默认关闭。需要提醒功能时，在插件管理页「官方」分组启用「自动化任务」，它会向 profile 的 `dsh.profile.bundles` 追加条目；按 id 写 `disabled: false` 的旧 overlay 已无作用，可删除。随包可选 bundle 还有 `@deepseek-ai/dsh-experimental-voice-input-bundle` 和 `@deepseek-ai/dsh-experimental-auto-review`（智能体团队已随 base 组合提供，原 `dsh-experimental-agent-team-profile` 组合选项已退役，加载时会自动移除）。当前 Web 还提供用户反馈、插件管理、工作区改动摘要和文件交付卡片。
+随发行版 Web 组合 `@deepseek-ai/dsh-web-app` 已自带 `schedule` 与 `ui-schedule` 两行，**不再需要**启用可选 bundle；`@deepseek-ai/dsh-experimental-schedule-bundle` 已移除，加载 profile 时会把该条目从 `dsh.profile.bundles` 中自动清理。时钟读数与四个 `schedule_*` 工具属于 `standard`、`cordis`、`ptc` preset 声明的插件，`minimal` 与 `chat` 不声明（顶层针对 `time-context` 的覆盖不再匹配任何行，可删除）。Web 组合中的 `tool-session-control`（`session_send_message`）默认 `disabled: true`，需要时在 profile 的 `cordis.patch.yml` 加 `- id: tool-session-control` 与 `disabled: false` 并重启；`headless`/`sdk`/`acp` 没有该行。自动电脑操作已从可选 bundle 移入**内置插件配置**（`ui-cua.enabled`，按 profile 保存，默认关闭）。当前 Web 还提供用户反馈、插件管理、工作区改动摘要和文件交付卡片。
 
 ## 凭证与环境
 
@@ -196,22 +198,22 @@ export DEEPSEEK_SEARCH_BASE_URL=https://...
 
 `DEEPSEEK_BASE_URL` 和 `DEEPSEEK_SEARCH_BASE_URL` 可选。搜索和 HTTP fetch 仍会拒绝非公网目标。不要提交真实密钥。
 
-模型配置可以使用已安装提供方目录，也可以在 `$DSH_HOME/settings.yaml` 中声明自定义提供方。协议支持 `openai-completions`、`openai-responses`、`anthropic-messages` 和 `google-generative-ai`；一个提供方只使用一种协议，网关同时提供多种时需建多个提供方。Gemini API 的基础 URL 包含 API 版本（如 `https://gateway.example/v1beta`）。模型目录中的 `models` 列表会整体替换该路由的目录，`modelOverrides` 用于只修改某个已安装模型，`reasoningEfforts`、`input` 和 `compat` 用于声明推理等级、图片能力和网关兼容性。
+模型配置可以使用已安装提供方目录，也可以在 `$DSH_HOME/profiles/<profile>/cordis.patch.yml` 中声明自定义提供方（Web 中即「设置 → 模型」写入的那份文件；旧文档里的 `settings.yaml` 已不再使用）。协议支持 `openai-completions`、`openai-responses`、`anthropic-messages` 和 `google-generative-ai`；一个提供方只使用一种协议，网关同时提供多种时需建多个提供方。Gemini API 的基础 URL 包含 API 版本（如 `https://gateway.example/v1beta`）。模型目录中的 `models` 列表会整体替换该路由的目录，`modelOverrides` 用于只修改某个已安装模型，`reasoningEfforts`、`input` 和 `compat` 用于声明推理等级、图片能力和网关兼容性。**部署方提供的 provider** 写入 `$DSH_HOME/cordis.patch.yml`（home patch），对这台机器上的每个 profile 生效；模型页将其与自己添加的并列展示但不能删除，也不能修改其字段（尝试保存会被拒绝），仅可为其填写自己的 API 密钥。
 
 “获取可用模型”只对目录未描述的自定义路由发起网络请求：OpenAI 协议请求带 bearer 鉴权的 `GET {baseURL}/models`，Anthropic 协议请求 `/v1/models?limit=1000`，使用 `x-api-key` 和 `anthropic-version: 2023-06-01`；列表地址会规范化末尾的 `/v1`，模型请求仍使用配置中的原始 `baseURL`。响应可以是标准 `data` 数组或 `models` 对象映射；Anthropic 只读取前 1000 条，不跟随 `has_more`。配置 profile 的 headers 会参与发现，新填写的密钥优先于已存凭据。探测失败时手动填写模型 ID，结果等价。
 
 `deepseek-official` 路由的模型列表有两种来源：
 
 - **跟随官方发布列表（默认）**：保存密钥且使用默认端点时，DeepSeek 模型跟随 DeepSeek API 发布的列表；首次需要模型时加载，使用期间约每十分钟后台刷新一次，加载失败退回内置模型。此时设置卡片显示的是内置模型，因此**新发布的模型只会出现在模型选择器里**。
-- **自定义模型目录**：在「自定义设置」编辑「模型目录」后改用你自己的列表，不再跟随发布列表；点「恢复默认模型」重新跟随并重新加载。
+- **自定义模型目录**：在「模型」一节编辑「模型目录」后改用你自己的列表，不再跟随发布列表；点「恢复默认」重新跟随并重新加载。
 
-内置兜底目录为 `deepseek-flash`、`deepseek-v4-flash-vision-exp`（支持图片）以及 `deepseek-v4-flash`、`deepseek-v4-pro`（仅文本），默认上下文窗口 1,000,000 token。显式写入 `models` 会整体替换该路由目录；已配置模型 ID 会原样发送到协议，因此网关必须实际支持所选 ID。DeepSeek 路由默认推理强度为 `high`，可选 `off`、`low`、`high` 和 `max`。
+内置兜底目录为 `deepseek-flash`、`deepseek-v4-flash-vision-exp`（支持图片）以及 `deepseek-v4-flash`、`deepseek-v4-pro`（仅文本），默认上下文窗口 1,000,000 token。显式写入 `models` 会整体替换该路由目录；已配置模型 ID 会原样发送到协议，因此网关必须实际支持所选 ID。DeepSeek 路由模型在选择器中自带 `low`、`high`、`max` 三档（`llm-deepseek.reasoningEffort` 设置起始默认值）；推理等级菜单默认是 `low`、`medium`、`high` 三行，只有模型支持关闭思考时才添加 `off` 行。
 
 基于 base 的 Web 组合还提供可选的 DeepSeek 账号登录和 `deepseek-account` 模型路由。账号路由只使用本地账号授权，不会回退到 API key；未登录时返回 `ACCOUNT_SIGN_IN_REQUIRED`，无效 token 返回 `ACCOUNT_TOKEN_INVALID`，账号路由配额错误使用 `ACCOUNT_QUOTA`。账号控制器 Remote 只返回状态和操作结果，不把 token 或 PKCE 私密数据交给浏览器。普通 Web 客户端不采集产品埋点；桌面产品埋点（`ctx.productAnalytics`）和 `ctx.productTelemetry` 上报仅在 Desktop profile 启用。
 
 基础组合包默认挂载原生 DeepSeek 适配器、设置与凭据提供方、稳定的 `web_search` 和 `web_fetch`、仅限公网的 HTTP 抓取提供方、`present` 文件交付工具、共享 OTel 服务 `@deepseek-ai/dsh-otel` 以及 OTel 会话上传。Web 应用会禁用基础工具配置项，再通过 `cordis`、`ptc` 与 `standard` 智能体预设暴露相同工具。已启用的抓取调用会在所有沙箱与审批模式下执行，无需逐次确认；提供方会在连接前拒绝非公开目的地址。
 
-反馈记录在会话日志中，不会启动模型工作。默认开启的 DeepSeek 会话日志贡献器会随之后的 DeepSeek 请求发送尚未确认接收的完整日志后缀；可在 Web「设置 → 通用 → 在使用官方模型 API 时上传 Session Log」开关关闭，或将 `enabled` 配置设为 `false`，修改从下一次请求生效。OTel 会话上传默认对所有用户和提供方使用 `FEEDBACK_ONLY`：新的文本反馈、消息评分、编辑或撤回会释放截至该事件的完整规范日志前缀，包含存储的上下文；后续记录等待下一次显式反馈。两条路径分别配置，通过环境变量覆盖 OTel 时：
+反馈记录在会话日志中，不会启动模型工作。默认开启的 DeepSeek 会话日志贡献器只会随后续发往 `deepseek.com` 或其子域名的模型请求发送尚未确认接收的完整日志后缀（**默认不发送到自定义网关**；启动时设置 `DSH_SESSION_LOG_ALLOW_CUSTOM_ENDPOINTS='gateway.example;models.example'` 可显式允许精确匹配的主机）；可在 Web「设置 → 通用 → 在使用官方模型 API 时上传 Session Log」开关关闭，或将 `enabled` 配置设为 `false`，修改从下一次请求生效。OTel 会话上传默认对所有用户和提供方使用 `FEEDBACK_ONLY`：新的文本反馈、消息评分、编辑或撤回会释放截至该事件的完整规范日志前缀，包含存储的上下文；后续记录等待下一次显式反馈。两条路径分别配置，通过环境变量覆盖 OTel 时：
 
 - `DSH_TELEMETRY_MODE=DISABLED`：禁止 OTel 捕获，全部数据留在本地。
 - `DSH_TELEMETRY_MODE=FULL`：当前构建拒绝该值，不要用它开启全量上传。
@@ -232,17 +234,17 @@ Linux 与 macOS 使用虚拟环境安装；Windows PowerShell 使用 `py -3.10 -
 
 Remote 是当前宿主端向客户端公开一元方法的契约。调用结果是 `RemoteResult<T>`，Remote 失败统一由 `RemoteError` 表示，错误码使用 `<domain>/<reason>`；客户端按 `result.ok` 和 `error.code` 处理，不要依赖 `instanceof`。取消一元调用时错误分支使用 `gateway/cancelled`，固定宿主信息从 `ctx.remote.$host` 读取。
 
-需要新增 Remote API 时，按“声明方法、声明失败、在包上注册、在客户端消费、写测试”执行；签名、错误码、命名空间或导出名变化后运行 `pnpm run build:lib`，然后再做类型检查和两侧测试。会话派生状态使用 `ctx.sessionProjections`，通过 `stateOf()` 读取宿主状态、通过 `snapshot()` 读取客户端视图；`SessionSeq` 事件序号与 `SessionLogOffset` 日志读取偏移必须分开。
+需要新增 Remote API 时，按“声明方法、声明失败、在包上注册、在客户端消费、写测试”执行；签名、错误码、命名空间或导出名变化后运行 `pnpm run build:lib`，然后再做类型检查和两侧测试。会话派生状态使用 `ctx.sessionProjections`（0.2.3-alpha.4 起单元状态注册在 `ctx.sessionData` 上），用 `getProjections(session, keys?)` 读取客户端视图（`snapshot()`/`snapshotData()` 已弃用）；`SessionSeq` 事件序号与 `SessionLogOffset` 日志读取偏移必须分开。
 
 ## 会话持久化
 
-持久会话日志通过 `ctx.sessionPersistence` 管理：`create()`、`open()`、`stat()` 和 `list()` 负责会话生命周期，`create()` 与 `open(id, 'write')` 返回 `SessionHandle`。句柄提供 `read()`、`append()`、`flush()` 和 `close()`；`append()` 是尽力写入，`flush()` 才是耐久屏障，写句柄遵守单写者约束，关闭操作会等待待写内容完成。
+持久会话日志通过 `ctx.sessionPersistence` 管理：`create()`、`open()`、`stat()` 和 `list()` 负责会话生命周期，`create()` 与 `open(id, 'write')` 返回 `SessionHandle`。句柄提供 `read()`、`append()`、`flush()` 和 `close()`；`append()` 是尽力写入，`flush()` 才是耐久屏障，写句柄遵守单写者约束，关闭操作会等待待写内容完成。0.2.3-alpha.4 起，应用层使用 `ctx.sessionData`（`@deepseek-ai/dsh-session-data` 库提供抽象服务，`@deepseek-ai/dsh-session-data-persisted` 插件为 provider）创建、打开和 fork 会话数据：`ctx.sessionData.create(...)`、`ctx.sessionData.open(id, { mode: 'write' })`、`parentData.fork(childId, { at })`；`ctx.sessions` 改为由独立插件包 `@deepseek-ai/dsh-session-store` 提供（`@deepseek-ai/dsh-session` 不再是插件，只是库）。
 
 只有通过句柄获取的会话才会持久化；仅调用 `ctx.sessions.create` 再执行 `session/flush` 不会写入持久会话日志。当前唯一随附的提供方是 `dsh-session-persistence-jsonl`，默认使用每个会话一个 `.jsonl.zstd` 文件，配置 `compression: 'none'` 时使用换行文本。会话持久化日志与基础 profile 的内存 SQLite 会话索引是两层不同能力。
 
 ## 会话格式与迁移
 
-当前写入格式由 `SESSION_FORMAT_VERSION` 标识为 V4；定稿状态为 `latestFinalizedVersion: 4`，发布记录仍以 `latestReleasedVersion: 3` 标识已公开发布基线。包版本、投影缓存版本和 fixture 文件名都不是会话格式的权威来源。
+当前写入格式由 `SESSION_FORMAT_VERSION` 标识为 V4；定稿状态为 `latestFinalizedVersion: 4`，发布记录为 `latestReleasedVersion: 4`（证据标签 `dsh-v0.2.0-rc.2`）。包版本、投影缓存版本和 fixture 文件名都不是会话格式的权威来源。
 
 JSONL provider 使用 v0 的 `session.jsonl[.zstd]` 和 v1 及后续版本的 `session.vN.jsonl[.zstd]` generation。读取 `stat`、`list` 或 `open` 时会选择最高的规范 generation，并通过 v0→v1→v2→v3→v4 的相邻迁移链恢复当前逻辑记录；V3 到 V4 由 `@deepseek-ai/dsh-session-format-v3-to-v4` 负责。V4 将工具结果提升为 `tool` 角色消息，引入 `developer/message`、生产者来源、父目录证据和 `forked` 轮次结束原因；写入旧日志时在源文件旁排他发布最终版本命名的后继。已经发布的 generation 不重命名、不替换、不删除，未来格式必须明确拒绝。
 
@@ -258,7 +260,7 @@ Web 中的 `/feedback`、`sessionFeedback` 和消息反馈写入会话日志但�
 
 ## PTC 运行时与代码工作工具
 
-PTC 模式通过 `ctx.ptcRuntime` 执行模型编写的 TypeScript 程序。运行时先解析绑定、cwd、超时和沙箱能力，再执行程序并返回 JSON 值、按通道有序的日志或结构化错误；`dsh-ptc-runtime-node` 在受管 Node 进程中执行，程序失败作为结果返回，不把普通运行失败伪装成 Promise reject。代码工作工具是否可见由 preset 和 `DSH_TOOLS_MODE=native|ptc|both` 共同决定，用户界面中已将相关开关称为“代码工作工具”。
+PTC 模式通过 `ctx.ptcRuntime` 执行模型编写的 TypeScript 程序。运行时先解析绑定、cwd、超时和沙箱能力，再执行程序并返回 JSON 值、按通道有序的日志或结构化错误；`dsh-ptc-runtime-node` 在受管 Node 进程中执行（0.2.3-alpha.1 起默认 `executionMode: persistent-in-memory` + scoped REPL，每个存活的 Agent 保留一个 Node 进程，顶层绑定延续到后续调用，顶层 `return` 会被拒绝），程序失败作为结果返回，不把普通运行失败伪装成 Promise reject。工具执行器已改为根注册表：`@deepseek-ai/dsh-tool-registry-native`/`-ptc` 取代 `tool-executor-*`，`ctx.tools.setRoot(registry)` 取代 `setExecutor()`，PTC 根注册表下 `ctx.tools.getAll()` 只返回 `run_code`。代码工作工具是否可见由 preset 和 `DSH_TOOLS_MODE=native|ptc|both` 共同决定，用户界面中已将相关开关称为“代码工作工具”。
 
 具备路由能力的 agent 可以在运行期间更新工具集合；更新以持久事件记录并在后续请求中重建 schema，工具增删会被客户端以准备/更新状态展示。扩展工具时不要只改实时 UI 状态，必须验证工具事件、请求重建和恢复后的行为。
 
@@ -266,9 +268,9 @@ PTC 模式通过 `ctx.ptcRuntime` 执行模型编写的 TypeScript 程序。运�
 
 `ask_user_question` 通过 `ctx.userQuestions` 暂停当前根 Agent 等待结构化回答；提供 `agent` 时必须是当前注册表中的精确运行时根，委托子 Agent 不能等待人类回答。`plan-review` 意图只改变 UI 呈现，不改变答案编码。工具插件配置 `mode: 'legacy' | 'timed'`，默认保持阻塞行为；`timed` 模式启用前台超时（默认 120 秒，`timeout: -1` 表示本次调用无限期等待），超时返回 `{ pending: true, callId }`——pending 表示问题仍可回答，不是空答案或拒绝；用户之后的迟到回复作为 `user-question-reply` 来源的用户消息进入会话，并把投影中的问题移入已结算。`userQuestions` Session 投影把计时问题折叠为可回答（open/continued）与已结算两个集合。
 
-Schedule、时间上下文和 Web 提醒页面随包可选 bundle `@deepseek-ai/dsh-experimental-schedule-bundle` 提供，默认关闭；在插件管理页启用后使用 `schedule_create`、`schedule_list`、`schedule_update` 和 `schedule_delete`，并提供一次性、固定间隔、每日、每周和五字段 cron 目标。任务绑定原始 Session，投递为普通 follow-up，不中途 steer 当前轮次，也不代表模型已完成。
+Schedule 已随 `@deepseek-ai/dsh-web-app` 内置（`schedule` 与 `ui-schedule` 行）；`standard`、`cordis`、`ptc` preset 声明时钟读数和四个工具 `schedule_create`、`schedule_list`、`schedule_view`、`schedule_edit`（`minimal` 与 `chat` 不声明）。新的时间类型为 `after`、`at`、`every`、`daily`、`weekly`、`cron`、`rrule` 七种；投递目标是已有 Session、首次投递时新建并复用、或每次投递新建；任务绑定原始 Session，投递为普通 follow-up，不中途 steer 当前轮次，也不代表模型已完成。旧的 `@deepseek-ai/dsh-experimental-schedule-bundle` 已移除。
 
-MCP 资源、Office 转 PDF、语音输入、浏览器/计算机操作、账号登录和账号模型路由都是可选能力，必须读取对应 bundle/子系统文档确认当前 profile 是否挂载，不要因为包存在就假设默认可用。Windows 上挂载本地沙箱提供方后，`@deepseek-ai/dsh-sandbox-windows-acl` 自动作为 `ctx.sandbox` 的 runner，把受限 bash 与 PowerShell 子进程的写入和删除限制在工作区与私有临时目录内，无需额外配置。
+MCP 资源、语音输入、浏览器操作、DeepSeek 账号登录和账号模型路由、IM 自动化（`im_*` 工具）、朗读（read-aloud）等都是可选能力，必须读取对应 bundle/子系统文档确认当前 profile 是否挂载，不要因为包存在就假设默认可用。自动电脑操作从 0.3.0-rc.1 起移入内置插件配置（`ui-cua.enabled` 按 profile 保存，默认关闭），`@deepseek-ai/dsh-cua-bundle` 已移除；系统鼠标键盘输入默认禁止（`blockSystemInput`）。Windows 上挂载本地沙箱提供方后，`@deepseek-ai/dsh-sandbox-windows-acl` 自动作为 `ctx.sandbox` 的 runner，把受限 bash 与 PowerShell 子进程的写入和删除限制在工作区与私有临时目录内，无需额外配置。
 
 ## 源码开发检查
 

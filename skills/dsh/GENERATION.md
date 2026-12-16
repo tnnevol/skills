@@ -4,11 +4,55 @@ skills/dsh 的参考文件依据 `sources/dsh`（deepseek-ai/deepseek-harness �
 sparse 检出 `docs/`）的快照手工提炼维护，不复制原文。
 
 - **Source:** `sources/dsh`
-- **Pinned tag:** `dsh-v0.2.2-rc.4`
-- **Git SHA:** `3f321d32bfe382212a8ed8785c1d47a5a300aa23`
-- **Synced:** 2026-11-18
-- **Skill version:** `1.4.0`
+- **Pinned tag:** `dsh-v0.3.0-rc.2`
+- **Git SHA:** `3c8592f5417a5cb74e52832ac656260f3a3b58ee`
+- **Synced:** 2026-12-16
+- **Skill version:** `1.5.0`
 - **语言范围:** 仅简体中文（`*.zh.md`）。上游英文页与 `.i18n.yaml` 配对文件不纳入本技能。
+
+## v0.3.0-rc.2 同步记录（2026-12-16）
+
+从 `dsh-v0.2.2-rc.4` 同步到 `dsh-v0.3.0-rc.2`，跨 5073 个 commit（含 0.2.3 线与 0.3.0 线）。
+`docs/` 下中文页 259 个文件、+11973 / −1727；新增 140 个升级指南、5 个新子系统页与 6 个 `core-guidelines` 规范页。
+
+### 已纳入技能
+
+| 变更 | 影响面 | 落点 |
+| --- | --- | --- |
+| **Node 要求升到 `^24.22.3 || >=26.13.1`**（0.2.3-alpha.2；指南目录 v0.2.3-alpha.1 指示下一版本） | 所有安装方式、CI | `SKILL.md` 安装段与排错、`references/cli.md` |
+| **工具清单变化**：新增 19 个工具（`change_host`、`list_host`、`cordis_inspect`、`document_*`、`enter_worktree`/`exit_worktree`、`im_*` 7 个、`list_session`、`list_workspace`、`session_send_message`），移除 8 个（`cordis_inspect_list`、`cordis_inspect_query`、`create_worktree`、`office_*`、`propose_action`、`working_directory`） | 用户与扩展开发 | `SKILL.md` 排错、`references/architecture.md` |
+| **Office 工具改名**：`@deepseek-ai/dsh-tool-office` → `@deepseek-ai/dsh-tool-document`，`office_render/convert/recalculate` → `document_render/convert/recalculate`（`ctx.officeKit` 服务名不变）；内置 `office-docx`/`office-pptx`/`office-xlsx` 技能合并为单个 `office`（0.2.3-alpha.1；指南目录 v0.2.2-rc.5） | 用户、扩展开发 | `SKILL.md`、`references/architecture.md`、`references/docs-map.md` |
+| **Schedule 已随 `@deepseek-ai/dsh-web-app` 内置**（`schedule` + `ui-schedule`；旧 `dsh-experimental-schedule-bundle` 在 0.2.2 已移除） | 用户 | `SKILL.md`、`references/cli.md`、`references/architecture.md`、`references/extension.md`、`references/user-guide.md`、`references/docs-map.md` |
+| **随附 preset 共五个**：`standard`、`chat`、`ptc`、`minimal`、`cordis`（`chat` 自 0.3.0-alpha.1 新增，适合纯对话）；`minimal`/`chat` 不声明 `schedule_*` 工具 | 用户 | `SKILL.md`、`references/user-guide.md` |
+| **工具执行器改根注册表**（0.2.3-alpha.3；指南目录 v0.2.3-alpha.2）：`tool-registry-native/ptc` 取代 `tool-executor-*`，`ctx.tools.setRoot()` 取代 `setExecutor()`；`AgentToolRegistry` 与 `ToolStep`；`ToolDefinition.guidance` | 扩展开发 | `SKILL.md`、`references/architecture.md`、`references/extension.md` |
+| **Node PTC 默认 persistent-in-memory + scoped REPL**（0.2.3-alpha.1；指南目录 v0.2.2-rc.5） | 用户、扩展开发 | `SKILL.md`、`references/cli.md`、`references/extension.md` |
+| **`apply_patch` 默认跟随 `edit`**（0.2.3-alpha.3；指南目录 v0.2.3-alpha.2） | 用户、扩展开发 | `references/extension.md` |
+| **会话数据拆包**（0.2.3-alpha.4；指南目录 v0.2.3-alpha.3）：`@deepseek-ai/dsh-session-data`（库）+ `-persisted`（provider），`@deepseek-ai/dsh-session-store` 提供 `ctx.sessions`；`@deepseek-ai/dsh-session` 变为纯库；旧静态工厂移除；`ctx.sessionData.create/open/fork` | 扩展开发、排错 | `SKILL.md`、`references/architecture.md`、`references/cli.md`、`references/extension.md` |
+| **会话投影状态注册在 `ctx.sessionData`**（0.3.0-alpha.1；指南目录 v0.2.3-alpha.4）；`getProjections()` 取代弃用的 `snapshot()`/`snapshotData()`；移除 `evaluateState` 与 checkpoint 方法 | 扩展开发 | `SKILL.md`、`references/architecture.md`、`references/cli.md` |
+| **会话格式发布基线更正**：`latestReleasedVersion: 4`（证据 `dsh-v0.2.0-rc.2`），此前技能误记为 3 | 扩展开发 | `SKILL.md`、`references/architecture.md`、`references/cli.md` |
+| **Web 与 Desktop 客户端运行 React 19**（0.2.3-alpha.3；指南目录 v0.2.3-alpha.2）；手工构造 Slot props 必须提供 `useTheme` 等 | Web 扩展开发 | `references/extension.md` |
+| **消息反馈只接受活跃 Session**（0.2.3-alpha.4；指南目录 v0.2.3-alpha.3） | 扩展开发 | `references/extension.md` |
+| **`list_agents` 返回 `{ running, limit, agents }`**（0.2.3-alpha.1；指南目录 v0.2.2-rc.5） | 用户、扩展开发 | `SKILL.md`、`references/extension.md`、`references/architecture.md` |
+| **模型配置更新**：自定义 provider 写在 `cordis.patch.yml`（非 `settings.yaml`）；部署方 home patch 提供 provider；`defaultInput`、`reasoningEfforts: false`；推理等级默认三档；`imageMaxBytes` → `imageTargetBytes`；模型页 UI 改名（「模型」一节、更换/清除 API 密钥、折叠行拖动） | 用户、扩展开发 | `SKILL.md`、`references/cli.md`、`references/extension.md`、`references/user-guide.md`、`references/docs-map.md` |
+| **新增子系统**：`exec-host`（0.3.0-rc.1 起；原名 environment，0.2.3-alpha.4 文档改名；`ctx.execHosts`；`list_host`/`change_host`）、`im`（IM 自动化，`im_*` 7 工具）、`account`（DeepSeek 账号与请求凭据）、`read-aloud`、`shared-texture` | 扩展开发 | `references/architecture.md`、`references/docs-map.md`、`SKILL.md` |
+| **新增用户功能**：跨 Session 消息 `session_send_message`（0.2.3-alpha.1 起；Web 组合默认 `disabled: true`，`tool-session-control` 行开启）、自动电脑操作移入内置插件配置（0.3.0-rc.2 起；`ui-cua.enabled` 默认关闭，`cua-bundle` 移除）、DeepSeek 对话导入、`sdk-preset`/`cua-mcp` 随附 profile | 用户 | `SKILL.md`、`references/cli.md`、`references/user-guide.md`、`references/docs-map.md` |
+| **会话日志上传默认只发往 `deepseek.com` 及其子域名**；`DSH_SESSION_LOG_ALLOW_CUSTOM_ENDPOINTS` 可显式允许网关 | 用户、隐私 | `references/cli.md` |
+| **新增 `core-guidelines` 六页**、`docs/user/session-control`、`docs/user/guide/computer-use{,-mcp}`、`deepseek-chat-import`、卸载指南 | 文档索引 | `references/docs-map.md` |
+| **Forge 新增 GitLab 提供方 `@deepseek-ai/dsh-forge-gitlab`** | 扩展开发 | `SKILL.md` |
+
+### 一并修正（此前同步遗漏的过时事实）
+
+- `settings.yaml` 早在 rc.4 前就已被 profile 的 `cordis.patch.yml` 取代（rc.4 文档中已无 `settings.yaml`），本次修正。
+- `latestReleasedVersion` 在 rc.4 时已是 4，此前技能写作 3。
+- Schedule 可选 bundle 早在 0.2.2 就已移除、改为 Web 内置，此前技能仍写「随包可选 bundle 默认关闭」且保留旧工具名 `schedule_update`/`schedule_delete`。
+- 原技能写「内置智能体模式包括标准/PTC/极简/创造模式」，实际随附 preset 为 `standard`/`chat`/`ptc`/`minimal`/`cordis`；补 `chat` preset。
+
+### 有意未纳入
+
+- 140 份逐版本升级指南的正文：技能定位是使用与扩展指南，不复制迁移清单；在 `docs-map.md` 给出目录入口。
+- `docs/persistence-changes/`（19 页）：面向维护者的会话格式内部迁移记录。
+- `docs/subsystems/forge.zh.md`（+1473）等内部契约细节：只记能力 seam 与服务名。
+- `docs/subsystems/*.zh.md` 的生成型 Cordis API 目录与 `config-catalog`/`tool-catalog` 的逐字段细节（`module-graph`、`graph-atlas`、`event-producer-consumer` 在 0.3.0-rc.2 已从 docs/ 移除）。
 
 ## v0.2.2-rc.4 同步记录（2026-11-18）
 
