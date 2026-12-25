@@ -22,7 +22,7 @@
 | 配置出站网络代理 | [网络代理指南](https://deepseek-harness.github.io/deepseek-harness/guide/network-proxy) | `HTTP_PROXY`、`HTTPS_PROXY`、`NO_PROXY`、企业 CA、直连范围和验证方法 |
 | 配置模型与自定义提供方 | [模型配置](https://deepseek-harness.github.io/deepseek-harness/guide/providers) | 内置和自定义提供方、四种协议、模型目录探测、推理等级、图片能力；配置写在 profile 的 `cordis.patch.yml`（部署方可通过 home patch 提供 provider） |
 | 向另一个 Session 发送消息 | 本地源项目 `docs/user/session-control.zh.md`、本技能 [用户指南](user-guide.md) | `session_send_message`（Web 组合默认 `disabled: true`，用 `tool-session-control` 行开启）、跨 Workspace/cwd、归档拒绝、subagent 目标不可用 |
-| 自动电脑操作与 MCP | 本地源项目 `docs/user/guide/computer-use.zh.md`、`docs/user/guide/computer-use-mcp.zh.md` | 0.3.0-rc.2 起移入内置插件配置（`ui-cua.enabled` 按 profile 保存、默认关闭）；`cua-mcp` profile 作为 MCP 服务器对外提供；系统输入默认禁止 |
+| 自动电脑操作与 MCP | 本地源项目 `docs/user/guide/computer-use.zh.md`、`docs/user/guide/computer-use-mcp.zh.md` | 0.3.0-rc.2 起移入内置插件配置（`ui-cua.enabled` 按 profile 保存，0.3.0-rc.5 起默认开启，关闭设 `enabled: false`）；`cua-mcp` profile 作为 MCP 服务器对外提供；系统输入默认禁止；原生提供方默认注册 `computer-use` skill（`offerSkill` 默认 `true`） |
 | 导入 DeepSeek 官网对话 | 本地源项目 `docs/user/guide/deepseek-chat-import.zh.md` | 设置 → 通用 → 数据管理 → 导入 DeepSeek 会话；账号导入或 ZIP 上传；可切换聊天模式 |
 | 了解核心准则 | 本地源项目 `docs/core-guidelines/README.zh.md` 及 `general`/`backend`/`frontend`/`data-exchange`/`prompt` | DSH 编码规范（沿用 C++ Core Guidelines 风格），每条规则有稳定编号；只读索引，不摘录进技能 |
 | 使用 Python SDK | [Python SDK](https://deepseek-harness.github.io/deepseek-harness/guide/python-sdk) | SDK 安装、`sdk`/`sdk-minimal`、工作区、home、会话和显式启用编辑器 |
@@ -51,6 +51,9 @@
 | 使用会话投影 | [会话投影](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/session-projection) | `ctx.sessionProjections`、状态折叠、客户端快照和变更流 |
 | 创建 OTel 上报通道 | 本地源项目 `packages/telemetry/otel/README.zh.md`、`docs/subsystems/otel.zh.md` | `ctx.otel` 共享服务、独立事件/Session 通道、4 MB 请求上限和调用方关闭责任；当前线上未发布 OTel 子系统页 |
 | 隔离 Windows 子进程写入 | 本地源项目 `packages/sandbox/sandbox-windows-acl/README.zh.md` | 受限令牌、能力 SID ACE、Low 完整性标签和 `AclSandbox` 直接 API |
+| 聊天模式工具与工作目录上下文（0.3.0-rc.5） | 本地源项目 `docs/upgrade-guide/v0.3.0-rc.2/chat-tools/guide.zh.md` | 内置 `chat` 预设只允许可用的 `web_search`/`web_fetch`，其他工具调用返回 `UNKNOWN_TOOL`；省略常规工作目录提示，`optional-working-directory-context` 的 `required: false` 与 persona 的 `includeRuntimeContext: false` 配合 |
+| 电脑操作默认提供 `computer-use` skill（0.3.0-rc.5） | 本地源项目 `docs/upgrade-guide/v0.3.0-rc.2/computer-use-skill/guide.zh.md` | 原生提供方 `offerSkill` 默认为 `true`；内置 skill 改写用 `offerSkill: false` 关闭；内置 skill 优先于用户目录/自定义目录同名 skill，项目内同名 skill 仍优先 |
+| 自动电脑操作默认开启（0.3.0-rc.5） | 本地源项目 `docs/upgrade-guide/v0.3.0-rc.2/cua-default-enabled/guide.zh.md` | `ui-cua.enabled` 默认 `true`；要关闭在 patch 设 `- id: ui-cua` / `config: { enabled: false }` 或用插件页开关；应用授权与系统输入限制不变 |
 | 迁移到 Schedule 可选 bundle | 本地源项目 `docs/upgrade-guide/v0.1.7-rc.2/` | `patch: entry schedule not found` 的原因和插件管理页迁移步骤 |
 | 新会话复用空白 Session | 本地源项目 `docs/upgrade-guide/v0.2.1-rc.2/new-session-blank-reuse/guide.zh.md` | rc.2 起新会话复用工作区首个未开始、未归档的空白 Session；被复用会话保留创建时的 preset 装配 |
 | 从 0.2.2 升级到 0.3.0-rc.2 | 本地源项目 `docs/upgrade-guide/v0.2.2-rc.5/` 到 `v0.3.0-rc.2/` | 140 份迁移指南：Node 24.22.3、工具根注册表、React 19 客户端、session-data / session-store 拆分、document 工具改名、CUA 内置、session-control 默认关闭等；需要时按目录查阅 |

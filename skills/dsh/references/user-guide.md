@@ -179,7 +179,7 @@ Web profile 的 Agent 可以向另一个**普通 Session** 发送文本消息（
 
 ## 自动电脑操作（0.3.0-rc.2 起内置插件配置）
 
-DSH 内置自动电脑操作（按应用窗口中显示的内容决定点击、输入或滚动），在 macOS 和 Windows 上**默认关闭**：侧栏打开**插件**，在**内置插件配置**下打开**自动电脑操作**（开关保存在当前 profile 的 `ui-cua.enabled`，关闭后卸载平台驱动但保留应用授权）。旧的 `@deepseek-ai/dsh-cua-bundle` 组合包已移除；独立 `cua-mcp` profile 继续自行加载平台驱动，用于把自动电脑操作作为 MCP 服务器提供给 Claude Code、Cursor、VS Code 等外部客户端（`stdio`，`DSH_CUA_CONSENT=allow` 可无人值守授权应用访问）。macOS 需授予两项系统权限；「允许请求使用系统鼠标和键盘」默认关闭（`blockSystemInput`，省略时默认禁止系统输入）。
+DSH 内置自动电脑操作（按应用窗口中显示的内容决定点击、输入或滚动），在 macOS 和 Windows 上**默认开启**（0.3.0-rc.5 起 `ui-cua.enabled` 默认 `true`；此前默认关闭）。侧栏打开**插件**，在**内置插件配置**下用**自动电脑操作**开关开启或关闭（开关保存在当前 profile 的 `ui-cua.enabled`，关闭后卸载平台驱动但保留应用授权）；也可在 `cordis.patch.yml` 写 `- id: ui-cua` / `config: { enabled: false }` 关闭。旧的 `@deepseek-ai/dsh-cua-bundle` 组合包已移除；独立 `cua-mcp` profile 继续自行加载平台驱动，用于把自动电脑操作作为 MCP 服务器提供给 Claude Code、Cursor、VS Code 等外部客户端（`stdio`，`DSH_CUA_CONSENT=allow` 可无人值守授权应用访问）。macOS 需授予两项系统权限；「允许请求使用系统鼠标和键盘」默认关闭（`blockSystemInput`，省略时默认禁止系统输入）。原生提供方默认注册 `computer-use` skill（`offerSkill` 默认为 `true`，设为 `false` 可关闭；同一注册表层中内置 skill 优先于用户目录/自定义目录的同名 skill，项目内同名 skill 仍优先）；聊天模式不提供 `cua`/`cua_run_code`。应用访问与系统输入审批在挂载 `ui-cua` 的配置中默认 30 秒超时（`approvalTimeoutMs` 默认 30000，`false` 表示无限期）。
 
 ## 导入 DeepSeek 对话（0.2.3 新增）
 

@@ -4,11 +4,26 @@ skills/dsh 的参考文件依据 `sources/dsh`（deepseek-ai/deepseek-harness �
 sparse 检出 `docs/`）的快照手工提炼维护，不复制原文。
 
 - **Source:** `sources/dsh`
-- **Pinned tag:** `dsh-v0.3.0-rc.2`
-- **Git SHA:** `3c8592f5417a5cb74e52832ac656260f3a3b58ee`
-- **Synced:** 2026-12-16
-- **Skill version:** `1.5.1`
+- **Pinned tag:** `dsh-v0.3.0-rc.5`
+- **Git SHA:** `42235f1263a2e7bd2e07617d27f498dcbb77a261`
+- **Synced:** 2026-12-25
+- **Skill version:** `1.6.0`
 - **语言范围:** 仅简体中文（`*.zh.md`）。上游英文页与 `.i18n.yaml` 配对文件不纳入本技能。
+
+## v0.3.0-rc.5 同步记录（2026-12-25）
+
+从 `dsh-v0.3.0-rc.2` 同步到 `dsh-v0.3.0-rc.5`，跨 109 个 commit。`docs/` 中文页 7 个文件变更（+139/−26），新增 3 个升级指南、1 个新服务（`ctx.appCastOverlays`）。
+
+| 变更 | 说明 | 落点 |
+| --- | --- | --- |
+| **自动电脑操作默认开启** | `ui-cua.enabled` 默认由 `false` 改为 `true`（macOS/Windows 加载原生提供方、窗口预览与 `cua`/`cua_run_code`）；要关闭在 profile/home patch 设 `- id: ui-cua` / `config: { enabled: false }` 或用插件页开关；应用授权与系统输入限制不变 | `SKILL.md`、`references/cli.md`、`references/user-guide.md`、`references/docs-map.md`、`references/architecture.md` |
+| **电脑操作默认提供 `computer-use` skill** | 原生提供方 `offerSkill` 默认由 `false` 改为 `true`；内置 skill 优先于用户目录/自定义目录同名 skill，项目内同名 skill 仍优先；关闭设 `offerSkill: false`（补丁会替换整个条目 config，需保留其他设置） | `SKILL.md`、`references/user-guide.md`、`references/cli.md`、`references/docs-map.md` |
+| **聊天模式工具收窄** | 内置 `chat` 预设（Web/Desktop/`sdk-preset`）通过 `tool-registry-native` 的 `allow: [web_search, web_fetch]` 把可调用工具限制为可用网页工具，其他调用返回 `UNKNOWN_TOOL`；省略常规 `Current working directory` 提示 | `SKILL.md`、`references/cli.md`、`references/docs-map.md` |
+| **工作目录运行时上下文 `required`** | `dsh-working-directory-context` 新增 `required` 配置（默认 `true`）；预设省略目录行时设 `required: false` 并把 persona 的 `includeRuntimeContext` 设为 `false` | `references/architecture.md` |
+| **阻塞式问题 `timeoutMs`** | `ask()` 的阻塞请求可带 `timeoutMs`（1–2147483647 整数，与 `wait` 互斥）；Host 给出 `timeout.id`，所有者用 `watchTimeout` 观察剩余时长（观察或断连不暂停计时）或 `holdTimeout` 永久取消；到期以 `ASK_TIMED_OUT` 拒绝、Turn 不受影响 | `references/architecture.md`、`references/extension.md` |
+| **应用投屏叠加层服务** | 新增 `ctx.appCastOverlays`（`register(source)` 返回仅注销该源的 disposer，每键一个所有者）；客户端在 `app-cast.overlay` slot 按注册顺序叠在预览视频上，不接收鼠标输入 | `references/architecture.md` |
+
+核验：377 个反引号标识符全部能在 rc.5 源码/文档中找到；25 个 CLI flag、19 个环境变量有效；49 个本地路径引用除 3 处注明「已移除」的历史说明外全部存在；`docs/` 在 rc.2→rc.5 间无文件删除，工具目录 86 个工具名不变。
 
 ## v0.3.0-rc.2 废弃内容清理（2026-12-25）
 

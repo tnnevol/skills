@@ -220,7 +220,7 @@ export function apply(ctx: Context) {
 
 ## 用户问题与 Schedule
 
-需要暂停等待人类决定时使用 `ctx.userQuestions.ask()`；带 `agent` 的请求必须来自精确的运行时根 Agent，委托子 Agent 不能等待 Web answerer。`plan-review` 只改变呈现，不改变答案结构。需要前台限时等待时使用 `askTimed()`（或把 `ask_user_question` 插件配置为 `mode: 'timed'`，默认 120 秒，调用级 `timeout: -1` 表示无限期）：超时返回 `{ pending: true, callId }` 而不是空答案，Client 可通过 `attachWait` 流接手剩余时长；迟到回复经 `answer` Remote 排队为 `user-question-reply` 来源的用户消息，重复排队返回 `REPLY_QUEUED`，批次不匹配返回 `BAD_ANSWER`。Schedule 是宿主级能力，模型通过 `schedule_create`、`schedule_list`、`schedule_view` 和 `schedule_edit` 管理绑定原始 Session 的提醒（`schedule_update`/`schedule_delete` 在 0.2.2 已改名）；随发行版 Web 组合已内置 `schedule` 与 `ui-schedule` 行（`standard`/`cordis`/`ptc` preset 声明工具，`minimal`/`chat` 不声明），旧可选 bundle `@deepseek-ai/dsh-experimental-schedule-bundle` 已移除。
+需要暂停等待人类决定时使用 `ctx.userQuestions.ask()`；带 `agent` 的请求必须来自精确的运行时根 Agent，委托子 Agent 不能等待 Web answerer。`plan-review` 只改变呈现，不改变答案结构。需要前台限时等待时使用 `askTimed()`（或把 `ask_user_question` 插件配置为 `mode: 'timed'`，默认 120 秒，调用级 `timeout: -1` 表示无限期）：超时返回 `{ pending: true, callId }` 而不是空答案，Client 可通过 `attachWait` 流接手剩余时长；迟到回复经 `answer` Remote 排队为 `user-question-reply` 来源的用户消息，重复排队返回 `REPLY_QUEUED`，批次不匹配返回 `BAD_ANSWER`。0.3.0-rc.5 起阻塞式 `ask()` 也可带 `timeoutMs`（1–2147483647 的整数，与 `wait` 互斥）：Host 在事件中给出 `timeout.id`，所有者可用 `watchTimeout` 观察剩余时长（观察或断连不暂停计时）或 `holdTimeout` 永久取消超时，到期以 `ASK_TIMED_OUT` 拒绝、Turn 不受影响。Schedule 是宿主级能力，模型通过 `schedule_create`、`schedule_list`、`schedule_view` 和 `schedule_edit` 管理绑定原始 Session 的提醒（`schedule_update`/`schedule_delete` 在 0.2.2 已改名）；随发行版 Web 组合已内置 `schedule` 与 `ui-schedule` 行（`standard`/`cordis`/`ptc` preset 声明工具，`minimal`/`chat` 不声明），旧可选 bundle `@deepseek-ai/dsh-experimental-schedule-bundle` 已移除。
 
 ## OTel 上报通道
 

@@ -178,7 +178,7 @@ dsh web --no-open
 
 新会话默认使用 `workspace-write` 权限预设；`DSH_PERMISSION_MODE` 可改变进程级回退值。`DSH_TOOLS_MODE` 只接受 `native`、`ptc` 或 `both`，其他值会导致启动失败。
 
-首次打开 Web 界面时，先在“设置 → 模型”中保存模型配置，再选择工作区；未选择工作区前不能输入任务。默认模型为 `deepseek-official` / `deepseek-flash`。内置智能体模式对应五个随附 preset：`standard`（标准模式，完整编码能力）、`chat`（聊天模式，纯对话，只带 `tool-web` 与上下文压缩）、`ptc`（PTC 模式，默认不提供 `workflow` 工具，而是通过 PTC SDK 组合多步 TypeScript 操作）、`minimal`（极简模式，只提供按平台选择的持久 shell 与 `read_image`）、`cordis`（创造模式，用于编写自定义智能体预设与插件）。`standard` 与 `cordis` 额外提供 `cordis_inspect` 只读运行时检查。基于 base 的默认文件编辑工具为 `read`、`write` 和 `edit`；`str_replace_editor` 需要显式通过 patch 启用。极简模式固定使用 `You are a helpful software engineer assistant.` 作为完整系统提示词，不包含其他提示词段落。
+首次打开 Web 界面时，先在“设置 → 模型”中保存模型配置，再选择工作区；未选择工作区前不能输入任务。默认模型为 `deepseek-official` / `deepseek-flash`。内置智能体模式对应五个随附 preset：`standard`（标准模式，完整编码能力）、`chat`（聊天模式，纯对话，只带 `tool-web` 与上下文压缩；0.3.0-rc.5 起工具限 `web_search`/`web_fetch`，并省略常规工作目录提示）、`ptc`（PTC 模式，默认不提供 `workflow` 工具，而是通过 PTC SDK 组合多步 TypeScript 操作）、`minimal`（极简模式，只提供按平台选择的持久 shell 与 `read_image`）、`cordis`（创造模式，用于编写自定义智能体预设与插件）。`standard` 与 `cordis` 额外提供 `cordis_inspect` 只读运行时检查。基于 base 的默认文件编辑工具为 `read`、`write` 和 `edit`；`str_replace_editor` 需要显式通过 patch 启用。极简模式固定使用 `You are a helpful software engineer assistant.` 作为完整系统提示词，不包含其他提示词段落。
 
 标准、PTC 和 Cordis preset 还提供 `present` 文件交付工具。模型创建或修改了用户需要接收的文件后，应在最终回复前调用 `present` 声明路径；该工具只记录文件路径和说明，不复制文件内容。Web 交付卡片可在右侧 Sidebar 预览文件，也可调用宿主默认应用打开。
 
@@ -270,7 +270,7 @@ PTC 模式通过 `ctx.ptcRuntime` 执行模型编写的 TypeScript 程序。运�
 
 Schedule 已随 `@deepseek-ai/dsh-web-app` 内置（`schedule` 与 `ui-schedule` 行）；`standard`、`cordis`、`ptc` preset 声明时钟读数和四个工具 `schedule_create`、`schedule_list`、`schedule_view`、`schedule_edit`（`minimal` 与 `chat` 不声明）。新的时间类型为 `after`、`at`、`every`、`daily`、`weekly`、`cron`、`rrule` 七种；投递目标是已有 Session、首次投递时新建并复用、或每次投递新建；任务绑定原始 Session，投递为普通 follow-up，不中途 steer 当前轮次，也不代表模型已完成。旧的 `@deepseek-ai/dsh-experimental-schedule-bundle` 已移除。
 
-MCP 资源、语音输入、浏览器操作、DeepSeek 账号登录和账号模型路由、IM 自动化（`im_*` 工具）、朗读（read-aloud）等都是可选能力，必须读取对应 bundle/子系统文档确认当前 profile 是否挂载，不要因为包存在就假设默认可用。自动电脑操作从 0.3.0-rc.1 起移入内置插件配置（`ui-cua.enabled` 按 profile 保存，默认关闭），`@deepseek-ai/dsh-cua-bundle` 已移除；系统鼠标键盘输入默认禁止（`blockSystemInput`）。Windows 上挂载本地沙箱提供方后，`@deepseek-ai/dsh-sandbox-windows-acl` 自动作为 `ctx.sandbox` 的 runner，把受限 bash 与 PowerShell 子进程的写入和删除限制在工作区与私有临时目录内，无需额外配置。
+MCP 资源、语音输入、浏览器操作、DeepSeek 账号登录和账号模型路由、IM 自动化（`im_*` 工具）、朗读（read-aloud）等都是可选能力，必须读取对应 bundle/子系统文档确认当前 profile 是否挂载，不要因为包存在就假设默认可用。自动电脑操作从 0.3.0-rc.1 起移入内置插件配置（`ui-cua.enabled` 按 profile 保存），**0.3.0-rc.5 起默认开启**（`enabled` 默认 `true`，要关闭设 `- id: ui-cua` / `config: { enabled: false }`），`@deepseek-ai/dsh-cua-bundle` 已移除；系统鼠标键盘输入默认禁止（`blockSystemInput`）；原生提供方默认注册 `computer-use` skill（`offerSkill` 默认 `true`）。Windows 上挂载本地沙箱提供方后，`@deepseek-ai/dsh-sandbox-windows-acl` 自动作为 `ctx.sandbox` 的 runner，把受限 bash 与 PowerShell 子进程的写入和删除限制在工作区与私有临时目录内，无需额外配置。
 
 ## 源码开发检查
 

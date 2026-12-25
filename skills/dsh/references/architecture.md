@@ -197,11 +197,13 @@ base 组合挂载 `@deepseek-ai/dsh-otel`，提供 `ctx.otel` 共享服务：普
 
 ## 用户问题与提醒
 
-`ctx.userQuestions.ask()` 通过作用域化 answerer waterfall 等待人类回答。带 `agent` 的请求只允许运行时根 Agent，委托子 Agent 没有 Web answerer，不能把持久谱系当作人类交互权限；`plan-review` 意图只改变呈现，不改变答案结构。计时问题通过 `askTimed()` 在有界前台窗口内等待：超时返回 `{ pending: true, callId }`，问题仍可回答；Client 通过 `attachWait` 流接手剩余时长，无人接手时超时只中止前台 waterfall 专属的 signal，不取消轮次。`userQuestions` Session 投影把计时 `ask_user_question` 调用折叠为 open/continued 与 settled 两个集合；只有请求头声明了带 `timeout` 参数的 timed schema 才被跟踪，阻塞式 legacy 调用不进入投影。迟到的回答在消息获准成为 `user/message` 时把已继续的问题移入 settled。
+`ctx.userQuestions.ask()` 通过作用域化 answerer waterfall 等待人类回答。带 `agent` 的请求只允许运行时根 Agent，委托子 Agent 没有 Web answerer，不能把持久谱系当作人类交互权限；`plan-review` 意图只改变呈现，不改变答案结构。计时问题通过 `askTimed()` 在有界前台窗口内等待：超时返回 `{ pending: true, callId }`，问题仍可回答；Client 通过 `attachWait` 流接手剩余时长，无人接手时超时只中止前台 waterfall 专属的 signal，不取消轮次。**0.3.0-rc.5 起阻塞请求也可带 `timeoutMs`**（1–2147483647 的整数）：Host 在事件中给出 `timeout.id`，只有请求所有者可通过 `watchTimeout` 观察剩余时间或 `holdTimeout` 永久取消本次超时；观察或断开连接不会暂停计时。到期后 Host 中止本次请求并以 `ASK_TIMED_OUT` 拒绝 `ask()`，Turn 不受影响。`wait` 与 `timeoutMs` 互斥。`userQuestions` Session 投影把计时 `ask_user_question` 调用折叠为 open/continued 与 settled 两个集合；只有请求头声明了带 `timeout` 参数的 timed schema 才被跟踪，阻塞式 legacy 调用不进入投影。迟到的回答在消息获准成为 `user/message` 时把已继续的问题移入 settled。
 
 Schedule 是宿主级存储和投递能力，与 Session 加载状态分离；任务绑定原始 Session，支持 `after`、`at`、`every`、`daily`、`weekly`、`cron`、`rrule` 七种时间规则，投递为普通 follow-up，不中途 steer 当前轮次。随发行版 `@deepseek-ai/dsh-web-app` 已内置 `schedule` 与 `ui-schedule`；`standard`、`cordis`、`ptc` preset 声明时钟读数和四个 `schedule_*` 工具，`minimal` 与 `chat` 不声明。旧可选 bundle `@deepseek-ai/dsh-experimental-schedule-bundle` 已移除。
 
-PTC 运行时、MCP 资源、Office 渲染/转换/重算、SSH、语音输入、朗读、浏览器/计算机操作（0.3.0-rc.2 起移入内置插件配置）、IM 自动化和 DeepSeek 账号模型路由都是可选 seam。它们通过独立 package 或 profile patch 加入运行时；扩展或排错时先确认当前 profile 是否真的挂载对应 service、client 和 provider。
+**工作目录运行时上下文（0.3.0-rc.5）**：`dsh-working-directory-context` 新增 `required` 配置（默认 `true`，目录行在关闭可选运行时上下文时仍保留）；预设要省略该行时在自身作用域挂载本插件并设 `required: false`，同时把 persona 的 `includeRuntimeContext` 设为 `false`（`chat` 预设即是如此）；目录验证仍由 Host 执行一次。
+
+PTC 运行时、MCP 资源、Office 渲染/转换/重算、SSH、语音输入、朗读、浏览器/计算机操作（0.3.0-rc.2 起移入内置插件配置，0.3.0-rc.5 起默认开启）、IM 自动化和 DeepSeek 账号模型路由都是可选 seam。它们通过独立 package 或 profile patch 加入运行时；扩展或排错时先确认当前 profile 是否真的挂载对应 service、client 和 provider。
 
 ## 文件引用与 `@file`
 
@@ -243,6 +245,8 @@ IM 保存每条被接纳规则接受的消息，并通过 `im/message` 事件链
 - **共享纹理（shared-texture）**：`@deepseek-ai/dsh-shared-texture` 定义抽象 Host 服务 `SharedTexture`、把渲染端导出为 `ctx.sharedTexture` 的 Client 插件与渲染端类型（`SharedTextureClientExport`/`SharedTextureHostExport`/`SharedTextureLease`），把 GPU 帧从 Host 传送到展示文档，不经 JS 复制像素。
 
 ## 模型配置与工具注册表补充
+
+应用投屏叠加层（0.3.0-rc.5 起）：`ctx.appCastOverlays` 按注册顺序承载独立叠加层数据源，`register(source)` 返回只注销该源的 disposer；每个键只有一个所有者。客户端在 `app-cast.overlay` slot 用同键组件按顺序叠在预览视频上，不接收鼠标输入。
 
 - 自定义 provider 配置写在 `$DSH_HOME/profiles/<profile>/cordis.patch.yml`（模型页写入的同一文件），不是 `settings.yaml`。`modelOverrides` 可改单个已安装模型，`defaultInput` 是回退能力声明，`reasoningEfforts` 可重命名等级（如 `max: xhigh`）或设 `false` 去掉内置模型的等级。
 - 工具注册表改为根注册表（`ctx.tools.setRoot()`）；`ToolDefinition.host` 为 `bound`/`explicit`/`independent`，`resolveHost?` 决定工具调用落在哪台主机（配合 `change_host`/`list_host`）。

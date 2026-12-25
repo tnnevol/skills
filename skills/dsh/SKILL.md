@@ -7,7 +7,7 @@ description: >-
   用户需要安装、运行、配置、排错或扩展 DeepSeek Harness（dsh）时使用，包括 profile 组合、Web 界面、工作区、工作区文件、智能体模式预设、无头任务、SDK、ACP、插件、Cordis、工具、模型适配器、会话、会话格式迁移、会话持久化、网络代理、设置卡片、图片和文件附件、文件交付、反馈、文件引用、Remote API、会话投影、子代理、智能体团队、会话导出和能力接缝。
 metadata:
   author: Tnnevol
-  version: "1.5.1"
+  version: "1.6.0"
 ---
 
 # dsh 技能
@@ -77,7 +77,7 @@ dsh -V
 
 dsh web 是 --profile web 的别名，默认监听 127.0.0.1:3080；`--no-open` 可以关闭本机启动后的默认浏览器交接。无头模式接收一条任务文本，成功完成时退出码为 0，其他结束原因退出码为 1。`sdk` 与 `sdk-minimal` 通过标准输入输出承载 JSON-RPC，`acp` 承载 Agent Client Protocol。启动器参数必须出现在应用参数之前；应用参数从第一个无法识别的令牌开始交给 profile。
 
-首次打开 Web 界面时，先在“设置 → 模型”中保存模型配置，再选择工作区；未选择工作区前不能输入任务。内置智能体模式对应五个随附 preset：`standard`（标准模式，功能完整）、`chat`（聊天模式，纯对话，只带 persona、`tool-web` 与上下文压缩）、`ptc`（PTC 模式，默认不提供 `workflow` 工具而通过 PTC SDK 组合多步操作）、`minimal`（极简模式，只提供按平台选择的持久 shell 与 `read_image`）、`cordis`（创造模式，用于编写自定义智能体预设与插件）。`standard` 与 `cordis` 额外提供 `cordis_inspect` 只读运行时检查。基于 base 的默认文件编辑工具是 `read`、`write` 和 `edit`；`str_replace_editor` 需要显式通过 patch 启用。源码中的 `web`、`headless`、`sdk`、`sdk-minimal` 和 `acp` profile 会在首次使用时自动初始化。
+首次打开 Web 界面时，先在“设置 → 模型”中保存模型配置，再选择工作区；未选择工作区前不能输入任务。内置智能体模式对应五个随附 preset：`standard`（标准模式，功能完整）、`chat`（聊天模式，纯对话，只带 persona、`tool-web` 与上下文压缩；0.3.0-rc.5 起用 `tool-registry-native` 的 `allow: [web_search, web_fetch]` 把可调用工具限制为网页工具，并省略常规工作目录提示，需其他工具请用 `standard`）、`ptc`（PTC 模式，默认不提供 `workflow` 工具而通过 PTC SDK 组合多步操作）、`minimal`（极简模式，只提供按平台选择的持久 shell 与 `read_image`）、`cordis`（创造模式，用于编写自定义智能体预设与插件）。`standard` 与 `cordis` 额外提供 `cordis_inspect` 只读运行时检查。基于 base 的默认文件编辑工具是 `read`、`write` 和 `edit`；`str_replace_editor` 需要显式通过 patch 启用。源码中的 `web`、`headless`、`sdk`、`sdk-minimal` 和 `acp` profile 会在首次使用时自动初始化。
 
 ## 关键规则
 
@@ -98,7 +98,7 @@ dsh web 是 --profile web 的别名，默认监听 127.0.0.1:3080；`--no-open` 
 15. **工作区文件读取遵守 Session 授权。** `workspaceFiles` 负责有界文本或字节读取、目录列举和变更流；文件读取可按文件系统权限访问工作区外路径，但 `list` 与 `changes` 只允许 Session 工作区，不能自行拼接宿主路径绕过检查。
 16. **反馈不启动模型轮次。** `/feedback`、`sessionFeedback` 和消息反馈都写入会话日志，不进入模型历史；消息反馈使用版本令牌做比较并交换，过期更新应报告冲突而不是覆盖。
 17. **CLI 的 profile 与诊断行为以当前参考为准。** `dsh <name>` 是 profile 简写，`--dump-config-schema` 输出 JSON Schema，必需插件启动失败会写入 `$DSH_HOME/logs/startup-<timestamp>-<uuid>.log`；不要把 schema dump 当作实际配置值，也不要在分享诊断前忽略其中可能包含的凭据或配置。
-18. **Schedule 已随 Web 组合内置，多数可选能力仍需显式启用。** `@deepseek-ai/dsh-web-app` 在每个 Web profile 中挂载 `schedule` 与 `ui-schedule`，`standard`/`cordis`/`ptc` preset 声明时钟读数和四个 `schedule_*` 工具，`minimal` 与 `chat` 不声明。`@deepseek-ai/dsh-web-app` 同样挂载 `tool-session-control`（`session_send_message`，**默认 `disabled: true`**，需在 profile 的 `cordis.patch.yml` 加 `- id: tool-session-control` / `disabled: false` 并重启）。自动电脑操作已从可选 bundle 移入**内置插件配置**（`ui-cua.enabled`，按 profile 保存，默认关闭）；Office 工具包改名为 `@deepseek-ai/dsh-tool-document`（`document_render` / `document_convert` / `document_recalculate`）。PTC 代码执行、浏览器操作等仍按对应 bundle 或 profile 显式启用。
+18. **Schedule 已随 Web 组合内置，多数可选能力仍需显式启用。** `@deepseek-ai/dsh-web-app` 在每个 Web profile 中挂载 `schedule` 与 `ui-schedule`，`standard`/`cordis`/`ptc` preset 声明时钟读数和四个 `schedule_*` 工具，`minimal` 与 `chat` 不声明。`@deepseek-ai/dsh-web-app` 同样挂载 `tool-session-control`（`session_send_message`，**默认 `disabled: true`**，需在 profile 的 `cordis.patch.yml` 加 `- id: tool-session-control` / `disabled: false` 并重启）。自动电脑操作已从可选 bundle 移入**内置插件配置**，且**自 0.3.0-rc.5 起默认开启**（`ui-cua.enabled` 默认 `true`，按 profile 保存；关闭用插件页开关或在 patch 里设 `enabled: false`）；Chat 预设不提供 `cua`/`cua_run_code`。Office 工具包改名为 `@deepseek-ai/dsh-tool-document`（`document_render` / `document_convert` / `document_recalculate`）。PTC 代码执行、浏览器操作等仍按对应 bundle 或 profile 显式启用。
 19. **工作区改动摘要与文件交付属于不同事实。** `@deepseek-ai/dsh-workspace-changes` 通过 `workspace/changes` 记录一轮改动摘要，`@deepseek-ai/dsh-tool-present` 通过 `deliverables/presented` 声明用户要接收的文件；前者默认只供客户端读取，后者只记录路径，不复制内容。
 20. **OTel 上报通过共享 `ctx.otel` 服务创建通道。** base 组合挂载 `@deepseek-ai/dsh-otel`；产品埋点（`ctx.productTelemetry`）和 Session 上传（`ctx.sessionTelemetry`）适配器都从它获取独立通道，Session 上传按 `maxRequestBytes`（上限 4,000,000 字节）分包串行发送。桌面产品埋点与 `ctx.productAnalytics` 采集仅在 Desktop profile 启用，普通 Web 客户端不采集产品事件。
 21. **提醒工具在 0.2.2 已改名，且语义变更为重复规则。** 四个工具是 `schedule_create`、`schedule_list`、`schedule_view`、`schedule_edit`；旧的 `schedule_update`、`schedule_delete` 已不存在，改名后不要再按旧名字调用。`schedule_edit` 同时负责修改、暂停、恢复和删除。提醒使用 RFC 5545 重复规则（例如每个工作日 09:00 或仅一次），并选择投递目标：当前会话、首次投递时创建的新会话，或每次投递都新建会话。子代理能看到这四个工具，但来自被委派子代理的调用会被工具拒绝。**Schedule 已随 `@deepseek-ai/dsh-web-app` 内置**（`schedule` 与 `ui-schedule` 行），不再是可选 bundle；`@deepseek-ai/dsh-experimental-schedule-bundle` 已移除。
@@ -117,7 +117,7 @@ dsh web 是 --profile web 的别名，默认监听 127.0.0.1:3080；`--no-open` 
 ## 功能概览
 
 - **运行时组合**：用具名 profile、组合包和 patch 叠加出 Web、无头、SDK 或 ACP 运行时。
-- **智能体模式**：使用 `standard`、`chat`、`ptc`、`minimal`、`cordis` 五个随附 preset（`chat` 自 0.3.0-alpha.1 起提供：persona + `latest-reminder` + `tool-web` + 上下文压缩，适合纯对话）。按需选择工具集合和扩展能力；PTC 模式默认不提供 `workflow` 工具。
+- **智能体模式**：使用 `standard`、`chat`、`ptc`、`minimal`、`cordis` 五个随附 preset（`chat` 自 0.3.0-alpha.1 起提供：persona + `latest-reminder` + `tool-web` + 上下文压缩，适合纯对话；0.3.0-rc.5 起只允许 `web_search`/`web_fetch`，其他工具调用返回 `UNKNOWN_TOOL`，并省略常规工作目录提示）。按需选择工具集合和扩展能力；PTC 模式默认不提供 `workflow` 工具。
 - **模型接入**：通过 ctx.llm 注册适配器，统一处理流式分片、工具调用、用量、取消和错误；模型目录发现支持 `openai-completions`、`openai-responses`、`anthropic-messages` 和 `google-generative-ai`（Gemini API，基础 URL 含 API 版本，如 `https://gateway.example/v1beta`）。模型配置在 `$DSH_HOME/profiles/<profile>/cordis.patch.yml`（旧文档里的 `settings.yaml` 已弃用）；部署方可在 `$DSH_HOME/cordis.patch.yml` 为全机 profile 提供 provider。
 - **模型工具**：通过 ctx.tools.register() 注册 schema、执行器、策略钩子和 UI 展示投影。
 - **会话与 agent**：通过 `SessionHandle` 和 JSONL 持久化提供方记录模型可见事实，通过实时 agent 事件协调输入、步骤、请求、继续执行和错误恢复。
@@ -170,7 +170,7 @@ dsh web 是 --profile web 的别名，默认监听 127.0.0.1:3080；`--no-open` 
 - 插件客户端报 React 错误：0.2.3-alpha.3 起 Web 与 Desktop 客户端运行 React 19（`react`/`react-dom` 需 `^19.3.1`），自带 React 18 副本的元素无法渲染；`ReactDOM.render`、字符串 ref、函数组件 `defaultProps` 等已移除。
 - 会话数据 API 报 `SESSION_DATA_SERVICE_UNAVAILABLE`：0.3.0-alpha.1 起 `ArraySessionData`/`ReadonlyArraySessionData` 需传入所属 `sessionData` 服务作为第二个参数；服务实例过期后 `create`/`open`/`fork` 会被拒绝，应通过当前服务重新打开会话。
 - 跨会话发消息不可用：`session_send_message` 在 Web 组合中默认 `disabled: true`，在 profile 的 `cordis.patch.yml` 加 `- id: tool-session-control` / `disabled: false` 并重启；只对普通 Session 有效（已归档拒绝、subagent 目标不可用），headless/sdk/acp 没有该行。
-- 自动电脑操作不可用：0.3.0-rc.2 起从可选 bundle 移入内置插件配置（Web/Desktop 的插件页「内置插件配置」开关，`ui-cua.enabled` 按 profile 保存，默认关闭）；`@deepseek-ai/dsh-cua-bundle` 已移除，`cua-mcp` profile 仍独立加载平台驱动；系统鼠标键盘输入默认禁止（`blockSystemInput`）。
+- 自动电脑操作：0.3.0-rc.2 起从可选 bundle 移入内置插件配置（Web/Desktop 的插件页「内置插件配置」开关，`ui-cua.enabled` 按 profile 保存）；**0.3.0-rc.5 起默认开启**（`enabled` 默认 `true`，未显式设置时启动即加载原生提供方、窗口预览与 `cua`/`cua_run_code` 工具），要关闭在 profile patch 设 `- id: ui-cua` / `config: { enabled: false }` 或用插件页开关。`@deepseek-ai/dsh-cua-bundle` 已移除，`cua-mcp` profile 仍独立加载平台驱动；系统鼠标键盘输入默认禁止（`blockSystemInput`）。原生提供方默认注册 `computer-use` skill（`offerSkill` 默认为 `true`，可设 `false` 关闭）。聊天模式不提供 `cua`/`cua_run_code`。
 - 模型目录找不到模型却能看到新模型：DeepSeek 路由默认跟随官方发布列表，设置卡片只显示内置模型，新模型只在模型选择器出现；编辑「模型」一节即改用自定义列表，点「恢复默认」重新跟随。
 - Node 24.22.3 / 26.13.1 以下启动失败：升级 Node 到 `^24.22.3 || >=26.13.1`，见 `docs/upgrade-guide/v0.2.3-alpha.1/node-24-22-3/`。
 
