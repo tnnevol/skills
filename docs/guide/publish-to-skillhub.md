@@ -92,8 +92,8 @@ done
 
 | 目录 | 线上 slug | 线上版本 | 仓库版本 |
 |------|-----------|----------|----------|
-| chandao | `chandao` | 2.4.3 | 2.4.9 |
-| dsh | `dsh` | 1.4.0 | 1.4.0 |
+| chandao | `chandao` | 2.4.9 | 2.4.9 |
+| dsh | `dsh` | 1.6.0 | 1.6.0 |
 | fnnas-docs | `fnnas-docs` | 1.2.0 | 1.2.0 |
 | halo | `tnnevol-halo` | 1.0.2 | 1.0.2 |
 | memos | `tnnevol-memos` | 2.4.0 | 2.4.0 |
@@ -102,9 +102,13 @@ done
 | vitepress-mermaid-renderer | `vitepress-mermaid-renderer` | 1.0.1 | 1.0.1 |
 | yonyou-doc | `yonyou-doc` | 1.0.1 | 1.0.1 |
 
-> 这张表在 2026-12-02 更新：`fnnas-docs@1.2.0`（补齐境外版 i18n/签名/双源差异）已验收上线，
-> AC1～AC5 全部通过。同日校正 `chandao` 行：线上实际 2.4.3、本地 2.4.9，
-> 线上落后于仓库，下次发布 chandao 时一并补齐。
+> 这张表在 2026-12-25 更新：`dsh@1.6.0`（同步 dsh-v0.3.0-rc.5，CUA 默认开启、computer-use skill 默认注册、chat 预设工具收窄等）
+> 已发布并验收上线，AC1～AC5 全部通过：发布回执 `skillId=199798 status=None`（14:43 CST 登记），
+> 14:51 CST 起 `latestVersion` 与版本列表均为 1.6.0；下载包与仓库逐字节比对仅差平台注入的 `_meta.json`。
+> 同日校正 `chandao` 行：线上实际已是 2.4.9（与仓库版本一致），此前记录的 2.4.3/2.4.9 不一致已消除。
+>
+> 此前 2026-12-02 更新：`fnnas-docs@1.2.0`（补齐境外版 i18n/签名/双源差异）已验收上线，
+> AC1～AC5 全部通过。
 >
 > 此前 2026-11-18 的记录：`openlist@1.4.0` 与 `tnnevol-memos@2.4.0`（配置文件凭证加密）
 > 已核实通过审核并生效；`dsh@1.4.0`（同步 dsh-v0.2.2-rc.4）已于当日提交、CDN 已有包，
