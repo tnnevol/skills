@@ -7,8 +7,26 @@ sparse 检出 `docs/`）的快照手工提炼维护，不复制原文。
 - **Pinned tag:** `dsh-v0.3.0-rc.2`
 - **Git SHA:** `3c8592f5417a5cb74e52832ac656260f3a3b58ee`
 - **Synced:** 2026-12-16
-- **Skill version:** `1.5.0`
+- **Skill version:** `1.5.1`
 - **语言范围:** 仅简体中文（`*.zh.md`）。上游英文页与 `.i18n.yaml` 配对文件不纳入本技能。
+
+## v0.3.0-rc.2 废弃内容清理（2026-12-25）
+
+对照 rc.2 完整源码（`~/workspace/fork-pj/deepseek-harness` 的 `dsh-v0.3.0-rc.2` tag）逐项核对了技能中约 360 个标识符与路径，清理了以下已不存在或过时的内容：
+
+| 文件 | 原内容 | 修正 |
+| --- | --- | --- |
+| `references/extension.md` Web 设置卡片 | `installSettingsSection`、`ctx.settingsScope`、`settings.plugin.item` 旧 API | 改为即时配置表单机制：`Config` schema `.volatile()` + `Volatile<T>`、`ctx.configForms.get(entryId)`/`set`/`unset`/`mutate`/`whileServed`、`settings.section` 列表 slot、`form.state`/`form.mutate(operations, expectedRevision)` |
+| `references/architecture.md` IM 自动化 | `defaultDispatch` | 改为机器人接纳规则的 `access.dispatch`（`dispatch` 需指定 agent 预设、模型路由与绝对工作目录） |
+| `references/cli.md` `--from-default-profile` | 复制「bundle 列表和 `patchReload`」 | 只复制模板的 bundle 列表；目标 profile 会被随附模板全新副本替换 |
+| `references/cli.md` HMR 说明 | 按 `patchReload` 设置处理 | 取决于 profile 是否启用 `dsh-hmr`（`web`/`sdk-preset` 启用） |
+| `references/docs-map.md` | `packages/credentials/deepseek-account/` | 已迁至 `packages/account/deepseek-account/`（0.2.3-alpha.1 起） |
+| `references/docs-map.md` | `apps/cli/config/agent-presets/` | 已改为 `packages/bundle/web-app/presets/` |
+| `references/docs-map.md` Web 搜索 | 默认提供方为 `deepseek-search-api` | rc.2 基础组合不设 `searchProvider`，按模型路由自动选择（`deepseek-official`/`deepseek-account` 路由用 `deepseek-official`，其他用 `deepseek-search-api`） |
+| `SKILL.md`、`references/cli.md` 内置模式段 | 只列标准/PTC/极简/创造四种 | 补齐五个随附 preset 的 id 与名称对应：`standard` 标准 / `chat` 聊天 / `ptc` PTC / `minimal` 极简 / `cordis` 创造，并注明 `standard` 与 `cordis` 提供 `cordis_inspect` |
+
+核验：重新扫描后 366 个反引号标识符全部能在 rc.2 源码/文档中找到；docs-map 中引用的本地路径均存在；25 个 CLI flag 与 19 个环境变量均有效。
+有意保留的历史说明（注明已移除/改名）：`dsh-cua-bundle`、`dsh-experimental-schedule-bundle`、`dsh-experimental-agent-team-profile`、`dsh-tool-executor-native`、`dsh-tool-office`、`schedule_update`/`schedule_delete`、`office_*`、`module-graph`/`graph-atlas`/`event-producer-consumer`、`settings.yaml`。
 
 ## v0.3.0-rc.2 同步记录（2026-12-16）
 

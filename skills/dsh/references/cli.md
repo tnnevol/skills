@@ -68,7 +68,7 @@ profile 的有效配置树按以下顺序叠加到空根节点：
 
 后应用的层优先级更高。patch 按 id 定位配置行，可以插入新行，也可以替换目标行；替换时整个 config 值都会被替换，不会做深度合并。组合包从 dsh 安装目录或 profile 的依赖中解析，普通 patch 中的裸插件名从 profile 目录按 Node 模块规则向上查找。
 
-使用 `dsh --profile <name> --from-default-profile <template>` 可以从 `web`、`headless`、`sdk`、`sdk-minimal` 或 `acp` 模板创建新的自定义 profile。目标名称不能是内置 profile，目标目录必须尚不存在；该命令只复制模板的 bundle 列表和 `patchReload`，不会复制模板依赖、用户 patch 或继承字段。创建成功后会继续启动目标 profile：
+使用 `dsh --profile <name> --from-default-profile <template>` 会用一个随附模板（`web`、`headless`、`sdk`、`sdk-preset`、`sdk-minimal`、`acp`、`cua-mcp`）的全新副本替换目标 profile。目标名称不能是随附 profile 名称；启动前先删除原有目标目录（包括其中已安装的依赖和用户 patch），移动失败时恢复。该命令只复制模板的 bundle 列表。创建成功后会继续启动目标 profile：
 
 ~~~sh
 dsh --profile rescue --from-default-profile web
@@ -159,7 +159,7 @@ dsh plugin --profile <name> add @deepseek-ai/dsh-subagent-claude-code
 dsh plugin --profile <name> remove @deepseek-ai/dsh-subagent-codex
 ~~~
 
-添加、移除或更新 Bundle 后，正在运行的 profile 仍保留启动时的 Bundle 集合，必须重启 profile；普通 profile 或 home 的 `cordis.patch.yml` 修改则按 `patchReload` 设置处理。新启动的 Agent 还需要在复制出的 Preset 中启用对应工具行；只安装 provider 并不会自动让现有 Agent 看到工具。
+添加、移除或更新 Bundle 后，正在运行的 profile 仍保留启动时的 Bundle 集合，必须重启 profile；普通 profile 或 home 的 `cordis.patch.yml` 修改是否实时重载取决于该 profile 是否启用了 `dsh-hmr`（`web` 与 `sdk-preset` 启用；`headless`、`sdk`、`acp` 在组合里禁用它；`sdk-minimal` 与 `cua-mcp` 不包含它）。新启动的 Agent 还需要在复制出的 Preset 中启用对应工具行；只安装 provider 并不会自动让现有 Agent 看到工具。
 
 ## Web 行为
 
@@ -178,7 +178,7 @@ dsh web --no-open
 
 新会话默认使用 `workspace-write` 权限预设；`DSH_PERMISSION_MODE` 可改变进程级回退值。`DSH_TOOLS_MODE` 只接受 `native`、`ptc` 或 `both`，其他值会导致启动失败。
 
-首次打开 Web 界面时，先在“设置 → 模型”中保存模型配置，再选择工作区；未选择工作区前不能输入任务。默认模型为 `deepseek-official` / `deepseek-flash`。内置智能体模式包括标准模式、PTC 模式、极简模式和创造模式：标准模式提供完整编码能力，PTC 模式默认不提供 `workflow` 工具，而是通过 PTC SDK 组合多步 TypeScript 操作，极简模式只提供按平台选择的持久 shell，创造模式用于编写自定义智能体预设。基于 base 的默认文件编辑工具为 `read`、`write` 和 `edit`；`str_replace_editor` 需要显式通过 patch 启用。极简模式固定使用 `You are a helpful software engineer assistant.` 作为完整系统提示词，不包含其他提示词段落。
+首次打开 Web 界面时，先在“设置 → 模型”中保存模型配置，再选择工作区；未选择工作区前不能输入任务。默认模型为 `deepseek-official` / `deepseek-flash`。内置智能体模式对应五个随附 preset：`standard`（标准模式，完整编码能力）、`chat`（聊天模式，纯对话，只带 `tool-web` 与上下文压缩）、`ptc`（PTC 模式，默认不提供 `workflow` 工具，而是通过 PTC SDK 组合多步 TypeScript 操作）、`minimal`（极简模式，只提供按平台选择的持久 shell 与 `read_image`）、`cordis`（创造模式，用于编写自定义智能体预设与插件）。`standard` 与 `cordis` 额外提供 `cordis_inspect` 只读运行时检查。基于 base 的默认文件编辑工具为 `read`、`write` 和 `edit`；`str_replace_editor` 需要显式通过 patch 启用。极简模式固定使用 `You are a helpful software engineer assistant.` 作为完整系统提示词，不包含其他提示词段落。
 
 标准、PTC 和 Cordis preset 还提供 `present` 文件交付工具。模型创建或修改了用户需要接收的文件后，应在最终回复前调用 `present` 声明路径；该工具只记录文件路径和说明，不复制文件内容。Web 交付卡片可在右侧 Sidebar 预览文件，也可调用宿主默认应用打开。
 

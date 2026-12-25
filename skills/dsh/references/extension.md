@@ -79,13 +79,14 @@ export function apply(ctx: Context, config: Config) {
 
 ## Web 设置卡片
 
-需要把插件配置放进 Web 设置页时，宿主端和客户端两侧必须使用同一个设置命名空间：
+插件配置在 Web 中的编辑入口是**即时配置表单**，由 `Config` schema 中的 volatile 字段驱动：
 
-1. Host 侧通过 `installSettingsSection` 注册 schema、当前配置、校验和变更回调；秘密字段使用 `role('secret')`，或者通过 `credentials` 领域引用凭据。
-2. 客户端在 `settings.plugin.item` 中注册同名卡片，通过 `ctx.settingsScope` 读取和写入设置，并使用读取时的版本号防止覆盖并发修改。
-3. 宿主端放在 `src/`，浏览器端放在 `src/client/`，通过 `./client` 导出并在 package.json 中声明 `dsh.client`；客户端代码可使用 `import type { Context as ClientContext } from '@deepseek-ai/cordis'`，不要直接把浏览器代码塞进宿主端。
+1. 在插件的 `Config` schema 中用 `.volatile()` 声明可编辑字段，导出的类型写成 `Volatile<T>`；消费者在操作开始时调用 `.get()`。跨字段校验写在 `.check()` 里，由 Host 在持久化前执行。秘密字段使用 `role('secret')`，或者通过凭据引用交给 `credentials` 域。
+2. 客户端通过 `ctx.configForms.get(entryId)` 获取该 Host 条目共享的快照（解析后的 `value`、继承 `base`、原始 `user`、修订号与可写性），用 `set` / `unset` 提交单个操作、`mutate` 提交原子操作列表；暂存编辑器要传入读取时的修订号，冲突时保留草稿。编辑其他插件拥有的命名空间用 `ctx.configForms.whileServed(namespaces, register)` 注册，并在 `ctx.effect` 中持有其 disposer。
+3. 要在设置界面露出页面，在客户端的 `settings.section` 列表 slot 中注册条目（由 `ui-settings-general` 注册的 `settings.section.view` 工厂渲染）；插件页面还可从 `form.state` 与 `form.mutate(operations, expectedRevision)` 接收所有人提供的数据。
+4. 宿主端放在 `src/`，浏览器端放在 `src/client/`，通过 `./client` 导出并在 package.json 中声明 `dsh.client`；客户端代码可使用 `import type { Context as ClientContext } from '@deepseek-ai/cordis'`，不要直接把浏览器代码塞进宿主端。浏览器半侧由客户端模块系统按裸包名那一行挂载，子路径导出的行不带半侧。
 
-设置卡片的完整流程见[新增设置卡片](https://deepseek-harness.github.io/deepseek-harness/reference/cookbook/adding-a-settings-card)。
+设置卡片的完整流程见[新增设置卡片](https://deepseek-harness.github.io/deepseek-harness/reference/cookbook/adding-a-settings-card)与[设置子系统](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/settings)。
 
 ## 工具插件
 

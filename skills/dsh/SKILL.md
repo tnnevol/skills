@@ -7,7 +7,7 @@ description: >-
   用户需要安装、运行、配置、排错或扩展 DeepSeek Harness（dsh）时使用，包括 profile 组合、Web 界面、工作区、工作区文件、智能体模式预设、无头任务、SDK、ACP、插件、Cordis、工具、模型适配器、会话、会话格式迁移、会话持久化、网络代理、设置卡片、图片和文件附件、文件交付、反馈、文件引用、Remote API、会话投影、子代理、智能体团队、会话导出和能力接缝。
 metadata:
   author: Tnnevol
-  version: "1.5.0"
+  version: "1.5.1"
 ---
 
 # dsh 技能
@@ -77,7 +77,7 @@ dsh -V
 
 dsh web 是 --profile web 的别名，默认监听 127.0.0.1:3080；`--no-open` 可以关闭本机启动后的默认浏览器交接。无头模式接收一条任务文本，成功完成时退出码为 0，其他结束原因退出码为 1。`sdk` 与 `sdk-minimal` 通过标准输入输出承载 JSON-RPC，`acp` 承载 Agent Client Protocol。启动器参数必须出现在应用参数之前；应用参数从第一个无法识别的令牌开始交给 profile。
 
-首次打开 Web 界面时，先在“设置 → 模型”中保存模型配置，再选择工作区；未选择工作区前不能输入任务。内置智能体模式包括标准模式、PTC 模式、极简模式和创造模式：标准模式功能完整，PTC 模式默认不提供 `workflow` 工具而通过 PTC SDK 组合多步操作，极简模式只提供按平台选择的持久 shell，创造模式用于编写自定义智能体预设。基于 base 的默认文件编辑工具是 `read`、`write` 和 `edit`；`str_replace_editor` 需要显式通过 patch 启用。源码中的 `web`、`headless`、`sdk`、`sdk-minimal` 和 `acp` profile 会在首次使用时自动初始化。
+首次打开 Web 界面时，先在“设置 → 模型”中保存模型配置，再选择工作区；未选择工作区前不能输入任务。内置智能体模式对应五个随附 preset：`standard`（标准模式，功能完整）、`chat`（聊天模式，纯对话，只带 persona、`tool-web` 与上下文压缩）、`ptc`（PTC 模式，默认不提供 `workflow` 工具而通过 PTC SDK 组合多步操作）、`minimal`（极简模式，只提供按平台选择的持久 shell 与 `read_image`）、`cordis`（创造模式，用于编写自定义智能体预设与插件）。`standard` 与 `cordis` 额外提供 `cordis_inspect` 只读运行时检查。基于 base 的默认文件编辑工具是 `read`、`write` 和 `edit`；`str_replace_editor` 需要显式通过 patch 启用。源码中的 `web`、`headless`、`sdk`、`sdk-minimal` 和 `acp` profile 会在首次使用时自动初始化。
 
 ## 关键规则
 

@@ -231,7 +231,7 @@ Agent Teams 随基于 base 的 profile 提供（不再需要显式安装实验�
 
 ## IM 自动化（0.2.3-alpha.3 起）
 
-IM 保存每条被接纳规则接受的消息，并通过 `im/message` 事件链派发给已挂载的插件；`im-session-commands` 在其他监听器之前响应斜杠命令。没有任何插件接手且提及了机器人的消息，在配置了 `defaultDispatch` 时交给宿主内置、所有聊天共享的默认分派会话，否则忽略。宿主负责会话记录、消息存储（每个聊天递增序号支持按序号读取历史）、带持久化回执的发送与轮次活动状态。模型工具：`im_send`、`im_reply`、`im_read`、`im_read_file`、`im_read_image`、`im_send_file`、`im_history`、`im_members`（`@deepseek-ai/dsh-im`）。属实验性、可选 bundle（`im-bundle`）。
+IM 保存每条被接纳规则接受的消息，并通过 `im/message` 事件链派发给已挂载的插件；`im-session-commands` 在其他监听器之前响应斜杠命令。没有任何插件接手且提及了机器人的消息，在其机器人接纳规则的 `access.dispatch` 配置了分派会话时交给该分派会话处理，否则忽略；`dispatch` 需指定 agent 预设、模型路由与绝对工作目录。宿主负责会话记录、消息存储（每个聊天递增序号支持按序号读取历史）、带持久化回执的发送与轮次活动状态。模型工具：`im_send`、`im_reply`、`im_read`、`im_read_file`、`im_read_image`、`im_send_file`、`im_history`、`im_members`（`@deepseek-ai/dsh-im`）。属实验性、可选 bundle（`im-bundle`）。
 
 ## DeepSeek 账号（0.2.3-alpha.1 起）
 

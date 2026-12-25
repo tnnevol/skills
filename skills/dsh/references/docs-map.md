@@ -18,7 +18,7 @@
 | 从第三方插件索引安装组合包 | 本技能 [用户指南](user-guide.md)；[线上插件索引](https://deepseek-harness.github.io/deepseek-harness/guide/plugin-market) | 实验性「自定义插件索引」bundle（0.2.2 前叫插件市场）、JSON 索引源、确认安装与索引发布 |
 | 把 Web UI 发布到反向代理后 | 本技能 [用户指南](user-guide.md)；[线上对外部署](https://deepseek-harness.github.io/deepseek-harness/guide/public-deployments) | `--public-url`、`--trusted-host`、`--tls-cert`/`--tls-key`、挂载前缀剥离与 cookie 作用域 |
 | 卸载桌面端并清理本地数据 | [卸载 DSH 桌面端](https://deepseek-harness.github.io/deepseek-harness/guide/desktop-uninstall-cleanup) | 先移除 Desktop 注册的 `dsh` 命令，再删应用；可选清理脚本覆盖 `~/.dsh`、日志、缓存和 updater 目录，设置过 `DSH_HOME` 时需单独检查 |
-| 理解 Web 搜索的默认行为 | 本地源项目 `docs/upgrade-guide/v0.2.2-alpha.2/web-search-default-provider/guide.zh.md`、`docs/upgrade-guide/v0.2.1-rc.3/web-search-defaults/guide.zh.md` | 默认提供方为 `deepseek-search-api`（不再走 Messages 模型调用），Exa/Perplexity 已移除；一次调用默认 10 查询、10 来源，`sendOriginalQuestion` 控制是否发送问题前缀 |
+| 理解 Web 搜索的默认行为 | 本地源项目 `docs/subsystems/web.zh.md`、`docs/upgrade-guide/v0.2.2-rc.4/web-search-deepseek-model-default/guide.zh.md` | 基础组合不设 `searchProvider`，按模型路由自动选择：`deepseek-official`/`deepseek-account` 路由用 `deepseek-official`（Messages 搜索，按 token 计费），其他路由用 `deepseek-search-api`；设置页新增「自动选择」。Exa/Perplexity 已移除 |
 | 配置出站网络代理 | [网络代理指南](https://deepseek-harness.github.io/deepseek-harness/guide/network-proxy) | `HTTP_PROXY`、`HTTPS_PROXY`、`NO_PROXY`、企业 CA、直连范围和验证方法 |
 | 配置模型与自定义提供方 | [模型配置](https://deepseek-harness.github.io/deepseek-harness/guide/providers) | 内置和自定义提供方、四种协议、模型目录探测、推理等级、图片能力；配置写在 profile 的 `cordis.patch.yml`（部署方可通过 home patch 提供 provider） |
 | 向另一个 Session 发送消息 | 本地源项目 `docs/user/session-control.zh.md`、本技能 [用户指南](user-guide.md) | `session_send_message`（Web 组合默认 `disabled: true`，用 `tool-session-control` 行开启）、跨 Workspace/cwd、归档拒绝、subagent 目标不可用 |
@@ -46,7 +46,7 @@
 | 使用 MCP 资源 | 本地源项目 `docs/subsystems/mcp.zh.md`、`packages/mcp/mcp-resources/README.zh.md` | MCP 工具与资源的连接、作用域和配置；默认服务器仍不自动启用 |
 | 预览 Office 文档 | 本地源项目 `docs/subsystems/office-kit.zh.md`、`packages/document/office-kit/README.zh.md` | 有界 Office 渲染/转换/重算（`officeKit` 服务）、原生/WASM 引擎与 Web 预览 |
 | 使用语音输入 | 本地源项目 `docs/subsystems/voice-input.zh.md`、`packages/experimental/voice-input-bundle/README.zh.md` | 实验性语音识别、准备状态、临时音频和草稿插入 |
-| 使用 DeepSeek 账号模型 | 本地源项目 `packages/credentials/deepseek-account/README.zh.md`、`packages/llm/llm-deepseek-account/README.zh.md` | 账号授权、账号模型路由和凭据生命周期；默认 profile 是否挂载需以当前组合为准 |
+| 使用 DeepSeek 账号模型 | 本地源项目 `packages/account/deepseek-account/README.zh.md`、`packages/llm/llm-deepseek-account/README.zh.md` | 账号授权、账号模型路由和凭据生命周期；默认 profile 是否挂载需以当前组合为准 |
 | 使用会话持久化 | [会话持久化](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/persistence) | `ctx.sessionPersistence`、`SessionHandle`、JSONL 提供方、刷盘和单写者约束 |
 | 使用会话投影 | [会话投影](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/session-projection) | `ctx.sessionProjections`、状态折叠、客户端快照和变更流 |
 | 创建 OTel 上报通道 | 本地源项目 `packages/telemetry/otel/README.zh.md`、`docs/subsystems/otel.zh.md` | `ctx.otel` 共享服务、独立事件/Session 通道、4 MB 请求上限和调用方关闭责任；当前线上未发布 OTel 子系统页 |
@@ -65,7 +65,7 @@
 | 使用子代理和后台任务 | [子代理](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/subagent)、[后台任务](https://deepseek-harness.github.io/deepseek-harness/reference/subsystems/jobs) | 一次性子代理、可继续激活、能力检查和任务生命周期 |
 | 使用智能体团队 | 本地源项目 `docs/subsystems/agent-team.zh.md`、`packages/team/agent-team/README.zh.md` 和 `packages/team/tool-agent-team/README.zh.md` | 子代理树共享任务 DAG、按 Session 开关、四个任务板工具与比较并交换；成员协作走 subagent 控制工具 |
 | 导出 Web 会话 | 本地源项目 `packages/session-query/session-log-export/README.zh.md` | `/export`、认证下载路由、会话树和附件 ZIP；当前线上文档清单未发布此页面 |
-| 查看内置智能体模式 | 本地源项目 `apps/cli/config/agent-presets/` 和 `packages/bundle/base/README.zh.md` | 标准、PTC、极简和创造模式的名称、工具集合与提示词；base 默认文件工具为 `read`、`write`、`edit` |
+| 查看内置智能体模式 | 本地源项目 `packages/bundle/web-app/presets/` 和 `packages/bundle/base/README.zh.md` | 五个随附 preset（`standard` 标准 / `chat` 聊天 / `ptc` PTC / `minimal` 极简 / `cordis` 创造）的工具集合与提示词；base 默认文件工具为 `read`、`write`、`edit` |
 | 发布和安装插件 | [打包与安装插件](https://deepseek-harness.github.io/deepseek-harness/develop/basic/publish) | dsh.bundle、dsh.profile 和安装顺序 |
 | 使用 Web UI 配置模型 | [使用 Web UI](https://deepseek-harness.github.io/deepseek-harness/guide/quickstart)、[配置模型](https://deepseek-harness.github.io/deepseek-harness/guide/providers) | 模型、提供方、凭据和工作区 |
 | 使用 SDK 或 ACP | [Python SDK](https://deepseek-harness.github.io/deepseek-harness/guide/python-sdk)、本技能的[命令行与 profile](cli.md) | SDK、极简 SDK、标准输入输出协议和 ACP profile |
