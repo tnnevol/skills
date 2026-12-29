@@ -4,11 +4,44 @@ skills/dsh 的参考文件依据 `sources/dsh`（deepseek-ai/deepseek-harness �
 sparse 检出 `docs/`）的快照手工提炼维护，不复制原文。
 
 - **Source:** `sources/dsh`
-- **Pinned tag:** `dsh-v0.3.0-rc.5`
-- **Git SHA:** `42235f1263a2e7bd2e07617d27f498dcbb77a261`
-- **Synced:** 2026-12-25
-- **Skill version:** `1.6.0`
+- **Pinned tag:** `dsh-v0.4.0-rc.1`
+- **Git SHA:** `a27af8b2726eccfcbdbffc1c79b5100248bb81bc`
+- **Synced:** 2026-12-29
+- **Skill version:** `1.7.0`
 - **语言范围:** 仅简体中文（`*.zh.md`）。上游英文页与 `.i18n.yaml` 配对文件不纳入本技能。
+
+## v0.4.0-rc.1 同步记录（2026-12-29）
+
+从 `dsh-v0.3.0-rc.5` 同步到 `dsh-v0.4.0-rc.1`（本地 fork 于 2026-12-26 23:42 提交；shallow clone 的提交计数不可靠，以下按 tag 间树差异统计）。`docs/` 下 119 个中文页变更（59 新增、58 修改、2 删除，+4648/−1377 左右），新增 53 个升级指南、1 个新子系统页（`session-search`）与 5 个 `persistence-changes`；删除 `docs/subsystems/workflow.zh.md` 与 1 个旧升级指南。工具目录从 86 个变为 84 个（移除 `workflow`、`ralph`）。
+
+### 已纳入技能
+
+| 变更 | 说明 | 落点 |
+| --- | --- | --- |
+| **workflow 与 ralph 移除** | 不再提供 `workflow`/`ralph` 工具、执行引擎及 `dsh-workflow*`/`dsh-tool-ralph`/`dsh-client-ui-workflow-run`/`dsh-experimental-ralph-bundle`；`docs/subsystems/workflow.zh.md` 删除；委派任务改用 subagent | `SKILL.md`、`references/architecture.md`、`references/cli.md`、`references/docs-map.md` |
+| **工作区环境模型（v3）** | `Workspace.path`/`Workspace.status()` 移除，工作区拥有 `defaultEnvironmentId` 与有序目录资源（`environments.mainDirectory(id)`/`setResources`）；多个工作区可共享目录；`environment/change` 会话事件；`workspace/follow`/`WorkspaceView` 携带环境；界面改为编辑工作区对话框（`workspace.edit`、`editProject`）；`workspace/session-stop` 改收 `{ sessionIds }` | `SKILL.md`、`references/architecture.md`、`references/extension.md`、`references/user-guide.md`、`references/docs-map.md` |
+| **Schedule/Webhook 用 `workspaceId`** | `schedule` 存储域升到 v3；`create.workspaceId` 指定工作区，`cwd` 只用于未分组会话，两者互斥；工作区删除后任务投递以 `workspace/not-found` 失败；Webhook 用 `workspaceId` 或 `workspacePath` 二选一；`workspace.rename` 不再有 `workspace/name-conflict` | `SKILL.md`、`references/architecture.md`、`references/cli.md`、`references/extension.md`、`references/user-guide.md`、`references/docs-map.md` |
+| **Agent 创建统一经 `ctx.agents`** | `ctx.agentLoop.create()` 移除；`ctx.agents.create()` 可省 `sessionId`，`createFromData(data)` 接管新建/导入/fork 数据，`resume({ resumeSessionId })` 恢复已存储 Session；`AgentFactory.start` 取代 `createAgent`/`createFromData`/`resume`；`ctx.agents.register` 移除（测试用 `registerTestAgent`） | `SKILL.md`、`references/architecture.md`、`references/extension.md`、`references/docs-map.md` |
+| **Cordis 关联服务键与事件选项** | `inject`/`ctx.inject`/`get`/`set`/`provide`/`isolate`/`intercept` 中关联服务键用 `:`（`remote:<namespace>`、`connection:authentication`、`uiSession:sessionStatus`），属性访问不变；`ctx.on()/once()` 第三参数改 `EventOptions` 对象（`{ prepend: true }`）；timer 服务键改 `std:timer`，`ctx.std.timer` 取代 `ctx.timer` | `SKILL.md`、`references/architecture.md`、`references/extension.md`、`references/docs-map.md` |
+| **PTC Node 运行时收敛 scoped-repl** | `dsh-ptc-runtime-node` 移除 `executionMode`/`scriptPersistence`/`replScoped` 与 `./configuration`；始终严格 scoped-repl，顶层 `return` 拒绝；状态保留取决于 `PtcRunRequest.stateOwner`（`run_code` 传 Agent，每个存活所有者常驻进程、默认 512 MiB V8 堆上限、无空闲回收；省略则临时进程）；`CuaAccess.ptcConfiguration()` 只返回 `{ persistent }` | `SKILL.md`、`references/architecture.md`、`references/cli.md`、`references/extension.md` |
+| **CUA 默认允许请求系统输入** | `blockSystemInput` 省略即允许模型请求使用系统鼠标和键盘（每会话首次需授权，`requireSystemInputApproval: false` 跳过；设 `true` 禁止）；`cua-mcp` 的 `DSH_CUA_CONSENT=allow` 同时批准两类请求；窗口坐标选项 `relative` → `normalized`；辅助程序改为预构建（源码 `pnpm run build:native-cua`，签名用 `DSH_CUA_SIGNING_IDENTITY`/`DSH_CUA_SIGNING_KEYCHAIN`） | `SKILL.md`、`references/cli.md`、`references/user-guide.md`、`references/docs-map.md`、`references/architecture.md` |
+| **新增会话搜索子系统** | `ctx.sessionSearch`（`search()`/`stream()`）与 `session-search-sqlite` 随 base 与 Web 提供；六个语义字段与 UTF-16 高亮；工具 `session_search`/`session_event_search` 用可选 `fields`（旧参数移除）；Remote `session/search` → 流式 `session/searchStream`；`session-query-sqlite.openAt` 不再影响搜索 | `SKILL.md`、`references/architecture.md`、`references/cli.md`、`references/docs-map.md`、`references/extension.md` |
+| **Forge 子服务与工作树拆分** | 单个变更请求的调用分到 `ctx.forge.status`/`actions`/`code`/`review`/`discussion`/`viewer` 六个子服务，`findByHead` 失败返回 `ForgeFailure`；工作树选项从 forge 面板移到 `ctx.worktrees`/`ctx.worktreeUi` 与 `@deepseek-ai/dsh-client-ui-worktree`（`plugin:worktree/request`、`sessionWorktree`、`worktree.namePrefix`、`worktree-ui.*` slot） | `SKILL.md`、`references/architecture.md`、`references/docs-map.md` |
+| **子代理输出移除与 fork 继承** | 移除 `outputSchema`/`SubagentResult.structured`/`STRUCTURED_OUTPUT_TOOL`，子代理直接返回最终输出（检查 `stopReason`）；移除 `parentAgentOptionsForDelegation`（改用 `parent.model.current()`、`resolveChildAgentOptions`）；进程内 fork 继承父级已记录事件（执行中步骤除外），继承到 `turn/start` 后预设锁定，独立预设用 `provider: 'spawn'` | `SKILL.md`、`references/architecture.md`、`references/extension.md`、`references/docs-map.md` |
+| **压缩行为变化** | `dsh-compaction-basic` 拒绝 `compactionRetries`（未知键导致加载失败）；默认在检查点引用近期对话（`quoteRatio` 0.16、`quoteTokens` 32768），`retainTail: true` 才保留原始尾部；阈值默认 `thresholdRatio: 0.9`、`headroomTokens: 32768`，不再扣除输出上限；`maxTokens` 跟随 `headroomTokens`，否则默认 65536 | `SKILL.md`、`references/architecture.md`、`references/extension.md`、`references/docs-map.md` |
+| **`credentials` 启动必需** | `web`/`acp`/`sdk`/`sdk-preset` 等 profile 中 `credentials` 激活失败会 `startup failed` 退出 1；修复 `.credentials.yaml` 或权限，或在 patch 禁用该条目（`headless` 已禁用，`sdk-minimal`/`cua-mcp` 不含） | `SKILL.md`、`references/architecture.md`、`references/cli.md`、`references/extension.md`、`references/docs-map.md` |
+| **辅助模型** | `ctx.auxiliaryModel` + `auxiliary-model` 共用行（`model` 默认 `automatic`：账号 Flash → API key Flash → 主模型）与 `auxiliary-model-session-title`/`-timeline-report`/`-translation`/`-auto-review` 偏好行；翻译提供方由 `deepseek-account`/`deepseek-official` 改为 `llm`；自动审查默认主模型；辅助请求可能上传会话事件（受 `session-log-deepseek.enabled` 约束） | `SKILL.md`、`references/architecture.md`、`references/cli.md`、`references/extension.md`、`references/user-guide.md`、`references/docs-map.md` |
+| **执行宿主策略改名与允许主机** | `tool-exec-host` → `exec-host-policy`；`ctx.toolExecHosts` → `ctx.execHostPolicy`，投影 `execHostPolicy`，错误类 `ExecHostSelectionError`；每个 Session 有 `allowedHosts`/`setAllowedHosts`，`currentHost`/`setCurrentHost`，`allowHostSwitch` 移除；只有列表多于一台时提供 `list_host`/`change_host`；SSH 连接默认 10 秒超时（`connectTimeoutMs`）；执行主机 bundle 改用工作区添加主机文件夹 | `SKILL.md`、`references/architecture.md`、`references/docs-map.md` |
+| **事件、作用域、后台任务与其他 API** | `agent/request-error` → waterfall `agent/request-finish`（`reason`/`config`，`retry` 可带 `beforeResend`）；`agentCarrier(agent)` → `scopeTarget(agent, agent)`；`JobRegistry.detach()` 与 `'detached'` 事件；`@deepseek-ai/dsh-agent-tool-presentation` 移除（直接挂原生/PTC 根注册表）；`workspaceFiles` RPC 改收 `WorkspaceLocation { path, hostId? }` 并要求绝对路径，`WorkspaceFileScope.roots` 取代 `workspaceRoot`；`FileAddress` 支持 `hostId`；`/client/directories` 入口移除（用 `session.workingDirectory()` 等）；LLM 映射表合并到 `@deepseek-ai/dsh-llm/types` | `SKILL.md`、`references/architecture.md`、`references/extension.md`、`references/docs-map.md` |
+| **客户端与 UI 变化** | `ui-commands` 前需加载 `client-commands`；`input-trigger` 服务独立挂载；`ui-sidebar-documentpreview.newFilePreview` 失效（固定只读 CodeMirror，移除设置开关）；`conversation.view` 滚动标记写到滚动区域；Chat 正文重置 `--dsh-chat-content-width`/`--dsh-composer-card-max-width`；工作区对话框/动作改名 | `references/extension.md`、`references/user-guide.md` |
+| **模型目录与图片尺寸** | pi-ai 1.10/1.11 移除部分聊天模型、降低部分模型容量与推理档位（见升级指南）；请求图片缺省宽高上限 2000 像素（`requestImageMaxDimension` 可覆盖）；DeepSeek 编辑器新增模型默认同时勾选文本和图片；推理等级 `off` 行 API 参数值可留空 | `SKILL.md`、`references/cli.md`、`references/extension.md`、`references/user-guide.md`、`references/docs-map.md` |
+| **Team 默认值** | 模型菜单的团队开关同时写入新根 Session 的默认值 `agent-team.defaultEnabled`；`TeamService.Config(raw).defaultEnabled` 是实时引用 | `SKILL.md`、`references/architecture.md`、`references/extension.md` |
+
+### 核验
+
+- 子模块已切到 `dsh-v0.4.0-rc.1`（`a27af8b2726eccfcbdbffc1c79b5100248bb81bc`），因 GitHub 网络不可达，从本地 fork 的 `dsh-v0.4.0-rc.1` tag 抓取对象后 checkout。
+- 对 rc.1 完整源码/文档（本地 fork 工作区）重新扫描技能中的标识符、CLI flag、环境变量与本地路径；工具目录 84 个工具名核对通过。
+- 新增校验点：核查 `diff rc.5 rc.1` 中所有新增/删除/修改文档，并把工作区、会话搜索、Forge、Agent 工厂、压缩、凭据与 CUA 等变更写入各参考文件。
 
 ## v0.3.0-rc.5 同步记录（2026-12-25）
 
