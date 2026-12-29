@@ -93,7 +93,7 @@ done
 | 目录 | 线上 slug | 线上版本 | 仓库版本 |
 |------|-----------|----------|----------|
 | chandao | `chandao` | 2.4.9 | 2.4.9 |
-| dsh | `dsh` | 1.6.0 | 1.6.0 |
+| dsh | `dsh` | 1.7.0 | 1.7.0 |
 | fnnas-docs | `fnnas-docs` | 1.2.0 | 1.2.0 |
 | halo | `tnnevol-halo` | 1.0.2 | 1.0.2 |
 | memos | `tnnevol-memos` | 2.4.0 | 2.4.0 |
@@ -102,7 +102,11 @@ done
 | vitepress-mermaid-renderer | `vitepress-mermaid-renderer` | 1.0.1 | 1.0.1 |
 | yonyou-doc | `yonyou-doc` | 1.0.1 | 1.0.1 |
 
-> 这张表在 2026-12-25 更新：`dsh@1.6.0`（同步 dsh-v0.3.0-rc.5，CUA 默认开启、computer-use skill 默认注册、chat 预设工具收窄等）
+> 这张表在 2026-12-29 更新：`dsh@1.7.0`（同步 dsh-v0.4.0-rc.1：workflow/ralph 移除、工作区环境模型、`ctx.agents` 统一创建、Cordis 冒号键、PTC scoped-repl、CUA 系统输入默认允许、session-search、Forge 六子服务等）
+> 已发布并验收上线，AC1～AC5 全部通过：发布回执 `skillId=199798 status=None`（16:25:07 CST 登记），
+> 16:35:57 CST 起 `latestVersion` 为 1.7.0；官方下载包与仓库 7 个文件 sha256 完全一致，仅差平台注入的 `_meta.json`。
+>
+> 此前 2026-12-25 更新：`dsh@1.6.0`（同步 dsh-v0.3.0-rc.5，CUA 默认开启、computer-use skill 默认注册、chat 预设工具收窄等）
 > 已发布并验收上线，AC1～AC5 全部通过：发布回执 `skillId=199798 status=None`（14:43 CST 登记），
 > 14:51 CST 起 `latestVersion` 与版本列表均为 1.6.0；下载包与仓库逐字节比对仅差平台注入的 `_meta.json`。
 > 同日校正 `chandao` 行：线上实际已是 2.4.9（与仓库版本一致），此前记录的 2.4.3/2.4.9 不一致已消除。
